@@ -116,22 +116,31 @@
 
   /* ── speech (each account keeps its own voice settings) ── */
   const ACCENTS = [['en-US', '🇺🇸 American'], ['en-GB', '🇬🇧 British'], ['en-AU', '🇦🇺 Australian'], ['en-IN', '🇮🇳 Indian']];
-  const RATES = { slow: 0.72, normal: 0.9, fast: 1.08 }, PITCHES = { low: 0.85, normal: 1, high: 1.2 };
-  const voicePrefs = () => Object.assign({ accent: 'en-US', name: '', rate: 'normal', pitch: 'normal' }, (me() || {}).voice || {});
-  const allVoices = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter(v => /^en/i.test(v.lang));
+  const RATES = { slow: 0.8, normal: 1, fast: 1.15 };
+  const voicePrefs = () => Object.assign({ accent: 'en-US', name: '', rate: 'normal' }, (me() || {}).voice || {});
+  const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|rocko|shelley|grandma|grandpa|eddy|flo\b|reed|sandy|espeak|compact|pipe organ|deranged|hysterical|princess/i;
+  const allVoices = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter(v => /^en/i.test(v.lang) && !NOVELTY.test(v.name));
   const vq = v => (/natural|neural|premium|enhanced|siri/i.test(v.name) ? 4 : 0) + (/google|samantha|daniel|karen|aria|jenny|libby|sonia|rishi|moira/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
   const accentVoices = acc => allVoices().filter(v => v.lang.replace('_', '-').toLowerCase() === acc.toLowerCase()).sort((a, b) => vq(b) - vq(a));
   function pickVoice(vp) { const list = accentVoices(vp.accent); return (vp.name && allVoices().find(v => v.name === vp.name)) || list[0] || allVoices().sort((a, b) => vq(b) - vq(a))[0] || null; }
 
-  let speaking = false;
+  let speaking = false, speakToken = 0;
   function speak(text) {
     if (!('speechSynthesis' in window)) { toast('Audio is not supported on this browser.'); return; }
-    if (speaking) { speechSynthesis.cancel(); speaking = false; syncSpeak(); return; }
+    if (speaking) { speakToken = 0; speechSynthesis.cancel(); speaking = false; syncSpeak(); return; }
     const say = plain(text).replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus ').replace(/=/g, ' equals ').replace(/→/g, ', then ').replace(/\^(\w+)/g, ' to the power of $1 ').replace(/R(\d)/g, 'remainder $1').replace(/%/g, ' percent ').replace(/\//g, ' over ');
-    const u = new SpeechSynthesisUtterance(say), vp = voicePrefs(), v = pickVoice(vp);
-    u.lang = v ? v.lang : vp.accent; u.rate = RATES[vp.rate] || 0.9; u.pitch = PITCHES[vp.pitch] || 1; if (v) u.voice = v;
-    u.onend = u.onerror = () => { speaking = false; syncSpeak(); };
-    speechSynthesis.cancel(); speechSynthesis.speak(u); speaking = true; syncSpeak();
+    const vp = voicePrefs(), v = pickVoice(vp), parts = (say.match(/[^.!?]+[.!?]*/g) || [say]).map(x => x.trim()).filter(x => /[a-z0-9]/i.test(x));
+    speechSynthesis.cancel(); speaking = true; syncSpeak();
+    const token = speakToken = Date.now();
+    setTimeout(() => {                                   // small gap after cancel(): avoids clipped / garbled starts
+      if (token !== speakToken) return;
+      parts.forEach((txt, k) => {
+        const u = new SpeechSynthesisUtterance(txt); u.lang = v ? v.lang : vp.accent; u.rate = RATES[vp.rate] || 1; u.pitch = 1; u.volume = 1; if (v) u.voice = v;
+        if (k === parts.length - 1) u.onend = () => { if (token === speakToken) { speaking = false; syncSpeak(); } };
+        u.onerror = () => { if (token === speakToken) { speaking = false; syncSpeak(); } };
+        speechSynthesis.speak(u);
+      });
+    }, 120);
   }
   function syncSpeak() { const t2 = $('[data-act="vtest"]'); if (t2) t2.innerHTML = speaking ? '⏹ Stop' : '▶ Test the voice'; const b = $('[data-act="listen"]'); if (b) { b.classList.toggle('on', speaking); b.innerHTML = speaking ? '⏹ Stop' : '🔊 Listen to the lesson'; } }
   if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => { if (location.hash.indexOf('#/settings') === 0) render(true); }; }
@@ -263,8 +272,7 @@
         <fieldset><legend>Accent</legend><div class="seg wrap">${ACCENTS.map(([v, l]) => `<label><input type="radio" name="accent" value="${v}" data-vset="accent" ${vp.accent === v ? 'checked' : ''}><span>${l}${accentVoices(v).length ? '' : ' <small>(not on this device)</small>'}</span></label>`).join('')}</div></fieldset>
         <label>Voice<select data-vset="name"><option value="">Best available${cur ? ' — ' + esc(cur.name) : ''}</option>${list.map(v => `<option value="${esc(v.name)}" ${vp.name === v.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
           <small>${list.length ? list.length + ' voice' + (list.length > 1 ? 's' : '') + ' with this accent on this device.' : 'This device has no voice with this accent, so the closest English voice is used.'}</small></label>
-        <fieldset><legend>Speed</legend>${seg('rate', [['slow', '🐢 Slow'], ['normal', 'Normal'], ['fast', '🐇 Fast']])}</fieldset>
-        <fieldset><legend>Tone</legend>${seg('pitch', [['low', 'Deep'], ['normal', 'Normal'], ['high', 'Bright']])}</fieldset>
+        <fieldset><legend>Speed</legend>${seg('rate', [['slow', '🐢 Slower'], ['normal', 'Natural'], ['fast', '🐇 Faster']])}</fieldset>
         <button class="btn big full" data-act="vtest">▶ Test the voice</button>
         <p class="note">The voices come from your phone, tablet or computer, so the list can be different on each device.</p></div>`
       : `<div class="card"><p class="lead">This browser cannot read lessons aloud. Try Chrome, Safari or Edge.</p></div>`}</main>`;
@@ -468,7 +476,7 @@
   document.addEventListener('change', e => {
     const k = e.target.dataset && e.target.dataset.vset, p = me(); if (!k || !p) return;
     p.voice = Object.assign(voicePrefs(), { [k]: e.target.value }); if (k === 'accent') p.voice.name = '';
-    if (speaking) { speechSynthesis.cancel(); speaking = false; }
+    if (speaking) { speakToken = 0; speechSynthesis.cancel(); speaking = false; }
     save(); pushSoon(); render(true);
   });
   document.addEventListener('input', e => { const f = e.target.dataset && e.target.dataset.f; if (f == null || !run) return; const arr = run.answers[run.i] || (run.answers[run.i] = []); arr[+f] = e.target.value; });
