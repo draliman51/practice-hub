@@ -13,6 +13,35 @@
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.profiles) mem = Object.assign(mem, s); } catch (e) { }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { } };
   const me = () => mem.current && mem.profiles[mem.current] || null;
+  /* ── server sync (accounts + progress live on the server; this device keeps a copy) ── */
+  async function api(action, body) {
+    try {
+      const r = await fetch('/api/apa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action }, body || {})) });
+      if (r.status >= 500 || !/json/.test(r.headers.get('content-type') || '')) return null;
+      return await r.json();
+    } catch (e) { return null; }
+  }
+  function adopt(username, sp, pin) {
+    const loc = mem.profiles[username] || {}, p = { name: sp.name, username, email: sp.email, gender: sp.gender, age: sp.age, grade: sp.grade, pin, synced: true, done: Object.assign({}, sp.done), attempts: (sp.attempts || []).slice() };
+    Object.keys(loc.done || {}).forEach(k => { if (!p.done[k] || loc.done[k].best > p.done[k].best) p.done[k] = loc.done[k]; });
+    const ids = new Set(p.attempts.map(a => a.id)); (loc.attempts || []).forEach(a => { if (!ids.has(a.id)) p.attempts.push(a); });
+    p.attempts.sort((a, b) => (a.date || 0) - (b.date || 0)); p.attempts = p.attempts.slice(-20);
+    mem.profiles[username] = p; return p;
+  }
+  let pushT = null;
+  function pushSoon(withGrade) {
+    const p = me(); if (!p || !p.pin) return; clearTimeout(pushT);
+    pushT = setTimeout(() => api('save', { username: p.username, pin: p.pin, done: p.done, attempts: p.attempts, grade: withGrade ? p.grade : undefined }), 600);
+  }
+  async function bootSync() {
+    for (const u of Object.keys(mem.profiles)) { const p = mem.profiles[u]; if (!p.synced) { const r = await api('migrate', { profile: p, pin: p.pin || '' }); if (r === null) return; if (r.ok) p.synced = true; } }
+    save(); const p = me(); if (!p) return;
+    const kick = gone => { if (gone) delete mem.profiles[p.username]; mem.current = null; run = null; save(); location.hash = '#/auth/in'; render(); };
+    if (!p.pin) return kick(false);                       // older account without a passcode: sign in again to set one
+    const r = await api('signin', { username: p.username, pin: p.pin });
+    if (r && r.ok) { adopt(p.username, r.profile, p.pin); save(); pushSoon(); if (!run) render(true); }
+    else if (r && (r.error === 'wrong' || r.error === 'notfound')) kick(r.error === 'notfound');
+  }
   if (!mem.theme) mem.theme = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
 
   /* ── public text (Arabic / English) ── */
@@ -24,8 +53,8 @@
       grades: 'الصفوف المتاحة', g4: 'الصف الرابع', g6: 'الصف السادس', math: 'الرياضيات', lessons: 'دروس', questions: 'سؤال اختبار',
       about: 'من نحن', aboutText: 'علي بن منصور، والدٌ لطفلين، شغوفٌ بالتقنية.', contact: 'للتواصل', chooseGrade: 'اختر الصف', chooseGradeSub: 'اختر صفّك الدراسي لنجهّز لك مقرراتك.',
       back: 'رجوع', signup: 'حساب جديد', haveAcc: 'لدي حساب', childName: 'اسم الطالب/ـة', username: 'اسم المستخدم', usernameHint: 'أحرف إنجليزية وأرقام، 3 خانات على الأقل', email: 'بريد وليّ الأمر', iam: 'أنا', boy: 'ولد', girl: 'بنت', age: 'العمر', grade: 'الصف',
-      create: 'أنشئ حسابي', enter: 'دخول', deviceNote: 'يُحفظ حسابك وتقدّمك على هذا الجهاز. يمكن تسجيل أكثر من طفل بالبريد نفسه بأسماء مستخدمين مختلفة.',
-      eName: 'اكتب اسم الطالب.', eUser: 'اسم المستخدم: أحرف إنجليزية وأرقام فقط (3 خانات أو أكثر).', eTaken: 'اسم المستخدم مستخدم من قبل على هذا الجهاز.', eEmail: 'اكتب بريداً إلكترونياً صحيحاً.', eAge: 'اكتب العمر (من 6 إلى 16).', ePin: 'الباسكود يجب أن يكون 4 أرقام.', eNo: 'اسم المستخدم أو الباسكود غير صحيح، أو أن الحساب غير موجود على هذا الجهاز.', pin: 'الباسكود (4 أرقام)', pinHint: 'احفظه جيداً: ستدخل به في كل مرة',
+      create: 'أنشئ حسابي', enter: 'دخول', deviceNote: 'يُحفظ حسابك وتقدّمك في المنصة، فتدخل من أي جهاز باسم المستخدم والباسكود. يمكن تسجيل أكثر من طفل بالبريد نفسه بأسماء مستخدمين مختلفة.',
+      eName: 'اكتب اسم الطالب.', eUser: 'اسم المستخدم: أحرف إنجليزية وأرقام فقط (3 خانات أو أكثر).', eTaken: 'اسم المستخدم مستخدم من قبل. اختر اسماً آخر.', eEmail: 'اكتب بريداً إلكترونياً صحيحاً.', eAge: 'اكتب العمر (من 6 إلى 16).', ePin: 'الباسكود يجب أن يكون 4 أرقام.', eNo: 'اسم المستخدم أو الباسكود غير صحيح.', eLock: 'محاولات كثيرة خاطئة. انتظر 5 دقائق ثم حاول مرة أخرى.', wait: 'لحظة…', admin: 'مسؤول النظام', pin: 'الباسكود (4 أرقام)', pinHint: 'احفظه جيداً: ستدخل به في كل مرة',
       rights: 'أكاديمية قمم عسير', after: 'بعد الدخول تكون الدروس والاختبارات باللغة الإنجليزية.'
     },
     en: {
@@ -35,8 +64,8 @@
       grades: 'Available grades', g4: 'Grade 4', g6: 'Grade 6', math: 'Mathematics', lessons: 'lessons', questions: 'exam questions',
       about: 'About us', aboutText: 'Ali bin Mansour — a father of two with a passion for technology.', contact: 'Contact', chooseGrade: 'Choose your grade', chooseGradeSub: 'Pick your grade and we will get your subjects ready.',
       back: 'Back', signup: 'New account', haveAcc: 'I have an account', childName: "Student's name", username: 'Username', usernameHint: 'English letters and numbers, at least 3', email: "Parent's email", iam: 'I am a', boy: 'Boy', girl: 'Girl', age: 'Age', grade: 'Grade',
-      create: 'Create my account', enter: 'Sign in', deviceNote: 'Your account and progress are saved on this device. Several children can share one email with different usernames.',
-      eName: "Enter the student's name.", eUser: 'Username: English letters and numbers only (3 or more).', eTaken: 'This username is already used on this device.', eEmail: 'Enter a valid email address.', eAge: 'Enter an age from 6 to 16.', ePin: 'The passcode must be 4 digits.', eNo: 'Wrong username or passcode, or this account is not on this device.', pin: 'Passcode (4 digits)', pinHint: 'Remember it: you will use it every time you sign in',
+      create: 'Create my account', enter: 'Sign in', deviceNote: 'Your account and progress are saved on the platform, so you can sign in from any device with your username and passcode. Several children can share one email with different usernames.',
+      eName: "Enter the student's name.", eUser: 'Username: English letters and numbers only (3 or more).', eTaken: 'This username is already taken. Choose another one.', eEmail: 'Enter a valid email address.', eAge: 'Enter an age from 6 to 16.', ePin: 'The passcode must be 4 digits.', eNo: 'Wrong username or passcode.', eLock: 'Too many wrong tries. Wait 5 minutes and try again.', wait: 'One moment…', admin: 'System admin', pin: 'Passcode (4 digits)', pinHint: 'Remember it: you will use it every time you sign in',
       rights: 'Asir Peaks Academy', after: 'After signing in, lessons and exams are in English.'
     }
   };
@@ -132,7 +161,7 @@
       <section><h2>${esc(t('grades'))}</h2><div class="grid2">${[4, 6].map(g => `<a class="card grade" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${cnt(g).lessons.length} ${esc(t('lessons'))} · ${cnt(g).exam.length} ${esc(t('questions'))}</p></div></a>`).join('')}</div></section>
       <section class="about" id="about"><div class="card"><h2>${esc(t('about'))}</h2><p class="lead">${esc(t('aboutText'))}</p></div>
         <div class="card"><h2>${esc(t('contact'))}</h2><p><a class="mail" href="mailto:${CONTACT}" dir="ltr">✉️ ${CONTACT}</a></p></div></section>
-      <footer>© ${new Date().getFullYear()} ${esc(t('rights'))}</footer></main>`;
+      <footer>© ${new Date().getFullYear()} ${esc(t('rights'))} · <a href="#/admin">${esc(t('admin'))}</a></footer></main>`;
   }
   function vGrades() {
     return header(true) + `<main class="pub narrow"><a class="backlink" href="#/">‹ ${esc(t('back'))}</a><h1>${esc(t('chooseGrade'))}</h1><p class="lead">${esc(t('chooseGradeSub'))}</p>
@@ -157,17 +186,32 @@
         <p class="note">${esc(t('deviceNote'))}<br>${esc(t('after'))}</p>
       </form></div></main>`;
   }
-  function onAuth(form) {
+  async function onAuth(form) {
     const fd = new FormData(form), username = String(fd.get('username') || '').trim().toLowerCase(), email = String(fd.get('email') || '').trim().toLowerCase(), pin = String(fd.get('pin') || '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const btn = form.querySelector('button[type=submit]'), label = btn.textContent, busy = on => { btn.disabled = on; btn.textContent = on ? t('wait') : label; };
+    const enter = () => { mem.current = username; save(); pushSoon(); location.hash = '#/subjects'; };
     authErr = '';
     if (authTab === 'in') {
-      const p = mem.profiles[username];
-      if (!/^\d{4}$/.test(pin)) authErr = t('ePin'); else if (!p || (p.pin && p.pin !== pin)) authErr = t('eNo'); else { if (!p.pin) p.pin = pin; mem.current = username; save(); location.hash = '#/subjects'; return; }
+      if (!/^\d{4}$/.test(pin)) authErr = t('ePin');
+      else {
+        busy(true); let r = await api('signin', { username, pin }); const lp = mem.profiles[username];
+        if (r && r.error === 'notfound' && lp && !lp.synced && (!lp.pin || lp.pin === pin)) { await api('migrate', { profile: lp, pin }); r = await api('signin', { username, pin }); }
+        busy(false);
+        if (r === null) { if (!lp || (lp.pin && lp.pin !== pin)) authErr = t('eNo'); else { if (!lp.pin) lp.pin = pin; return enter(); } }   // offline: this device's copy
+        else if (r.ok) { adopt(username, r.profile, pin); return enter(); }
+        else { if (r.error === 'notfound' && lp && lp.synced) { delete mem.profiles[username]; save(); } authErr = r.error === 'locked' ? t('eLock') : t('eNo'); }
+      }
     } else {
       const name = String(fd.get('name') || '').trim(), age = parseInt(fd.get('age'), 10);
-      if (!name) authErr = t('eName'); else if (!/^[a-z0-9_]{3,20}$/.test(username)) authErr = t('eUser'); else if (mem.profiles[username]) authErr = t('eTaken');
+      if (!name) authErr = t('eName'); else if (!/^[a-z0-9_]{3,20}$/.test(username)) authErr = t('eUser');
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) authErr = t('eEmail'); else if (!(age >= 6 && age <= 16)) authErr = t('eAge'); else if (!/^\d{4}$/.test(pin)) authErr = t('ePin');
-      else { mem.profiles[username] = { name, username, email, pin, gender: fd.get('gender') === 'girl' ? 'girl' : 'boy', age, grade: fd.get('grade') === '6' ? 6 : 4, done: {}, attempts: [] }; mem.current = username; save(); location.hash = '#/subjects'; return; }
+      else {
+        const prof = { name, username, email, pin, gender: fd.get('gender') === 'girl' ? 'girl' : 'boy', age, grade: fd.get('grade') === '6' ? 6 : 4, done: {}, attempts: [] };
+        busy(true); const r = await api('signup', { profile: prof, pin }); busy(false);
+        if (r === null) { if (mem.profiles[username]) authErr = t('eTaken'); else { mem.profiles[username] = prof; return enter(); } }
+        else if (r.ok) { prof.synced = true; mem.profiles[username] = prof; return enter(); }
+        else authErr = r.error === 'taken' ? t('eTaken') : t('eUser');
+      }
     }
     const e = $('.err'); if (e) e.textContent = authErr;
   }
@@ -242,7 +286,7 @@
   }
   function nextPractice() {
     if (run.i + 1 < run.qs.length) { run.i++; run.locked = false; }
-    else { run.done = true; const p = me(), k = run.grade + ':' + run.lesson.id, prev = p.done[k]; p.done[k] = { best: Math.max(run.score, prev ? prev.best : 0), total: run.qs.length, last: run.score, date: Date.now() }; save(); }
+    else { run.done = true; const p = me(), k = run.grade + ':' + run.lesson.id, prev = p.done[k]; p.done[k] = { best: Math.max(run.score, prev ? prev.best : 0), total: run.qs.length, last: run.score, date: Date.now() }; save(); pushSoon(); }
     render();
   }
   function mailPractice() {
@@ -272,25 +316,25 @@
     const p = me(), score = run.qs.filter((q, i) => isRight(q, run.answers[i])).length, id = 'a' + Date.now();
     p.attempts.push({ id, date: Date.now(), grade: run.grade, score, total: n, secs: Math.round((Date.now() - run.t0) / 1000), answers: run.answers.slice() });
     if (p.attempts.length > 20) p.attempts = p.attempts.slice(-20);
-    save(); run = null; location.hash = '#/report/' + id;
+    save(); pushSoon(); run = null; location.hash = '#/report/' + id;
   }
-  function vReport(id) {
-    const p = me(), at = p.attempts.find(a => a.id === id); if (!at) return vReports();
+  function vReport(id, prof) {
+    const p = prof || me(), at = p && p.attempts.find(a => a.id === id); if (!at) return prof ? vAdmin() : vReports();
     const c = DATA[at.grade].subjects.math, qs = c.exam, pc = Math.round(at.score / at.total * 100);
     const topics = c.lessons.map(l => { const idx = qs.map((q, i) => q.k === l.id ? i : -1).filter(i => i >= 0); return { l, n: idx.length, ok: idx.filter(i => isRight(qs[i], at.answers[i])).length }; }).filter(x => x.n);
     const wrong = qs.map((q, i) => i).filter(i => !isRight(qs[i], at.answers[i]));
     const msg = pc >= 90 ? 'Outstanding! You are standing on the peak! 🏔️' : pc >= 75 ? 'Great work! Just a few steps from the top.' : pc >= 50 ? 'Good effort! Review the lessons below and try again.' : 'Every climber starts somewhere. Study the lessons below and you will go higher!';
     const item = (i, showGiven) => { const q = qs[i], ok = isRight(q, at.answers[i]); return `<div class="rev ${ok ? 'ok' : 'no'}"><p class="qno">${ok ? '✓' : '✗'} Question ${i + 1}</p><div class="qtext">${q.q || `Compare: ${esc(q.l)} ◯ ${esc(q.r)}`}</div>${viz(q.v)}${showGiven ? `<p>Your answer: <span class="given">${givenHTML(q, at.answers[i])}</span></p>` : ''}<p>Correct answer: <strong>${correctHTML(q)}</strong></p><p class="why">💡 ${q.ex}</p></div>`; };
-    return header() + `<main class="read report">${crumb([['Subjects', '#/subjects'], ['My reports', '#/reports'], ['Exam report']])}
+    return header(!!prof) + `<main class="read report">${prof ? crumb([[L('مسؤول النظام', 'System admin'), '#/admin'], [esc(p.name)]]) : crumb([['Subjects', '#/subjects'], ['My reports', '#/reports'], ['Exam report']])}
       <div class="card result"><div class="ring" style="--p:${pc}"><b>${pc}%</b></div><h1>${at.score} / ${at.total}</h1><p class="lead">${msg}</p>
         <p class="muted">${esc(p.name)} · ${esc(DATA[at.grade].label)} · ${c.title} — ${esc(c.examTitle)}<br>${new Date(at.date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · ${Math.max(1, Math.round(at.secs / 60))} min</p>
-        <div class="cta noprint"><a class="btn" href="${mailReport(at, c, topics, wrong)}">✉️ Email report to parent</a><button class="btn ghost" data-act="print">🖨 Print / save PDF</button><a class="btn ghost" href="#/exam">Try again</a></div></div>
-      <h2>How you did in each topic</h2><div class="card">${topics.map(x => `<div class="trow"><span>${x.l.icon} ${x.l.title}</span><div class="meter ${x.ok / x.n < 0.6 ? 'low' : ''}"><i style="width:${x.ok / x.n * 100}%"></i></div><b>${x.ok}/${x.n}</b>${x.ok < x.n ? `<a class="noprint" href="#/lesson/${x.l.id}">Review</a>` : '<em>★</em>'}</div>`).join('')}</div>
+        <div class="cta noprint"><a class="btn" href="${mailReport(at, c, topics, wrong, p)}">✉️ Email report to parent</a><button class="btn ghost" data-act="print">🖨 Print / save PDF</button>${prof ? '' : '<a class="btn ghost" href="#/exam">Try again</a>'}</div></div>
+      <h2>How you did in each topic</h2><div class="card">${topics.map(x => `<div class="trow"><span>${x.l.icon} ${x.l.title}</span><div class="meter ${x.ok / x.n < 0.6 ? 'low' : ''}"><i style="width:${x.ok / x.n * 100}%"></i></div><b>${x.ok}/${x.n}</b>${x.ok < x.n ? (prof ? '<em></em>' : `<a class="noprint" href="#/lesson/${x.l.id}">Review</a>`) : '<em>★</em>'}</div>`).join('')}</div>
       <h2>${wrong.length ? `Let’s fix ${wrong.length} mistake${wrong.length > 1 ? 's' : ''}` : 'No mistakes — amazing! 🎉'}</h2>${wrong.map(i => item(i, true)).join('')}
       <details class="key"><summary>Full answer key (${at.total} questions)</summary>${qs.map((q, i) => item(i, false)).join('')}</details></main>`;
   }
-  function mailReport(at, c, topics, wrong) {
-    const p = me(); let body = `Asir Peaks Academy — Exam report\n\nStudent: ${p.name} (${DATA[at.grade].label})\nExam: ${c.title} — ${c.examTitle}\nScore: ${at.score} / ${at.total} (${Math.round(at.score / at.total * 100)}%)\nDate: ${new Date(at.date).toLocaleString('en-GB')}\n\nBy topic:\n` + topics.map(x => `- ${x.l.title}: ${x.ok}/${x.n}`).join('\n') + `\n\nAnswer key (✗ = needs review):\n`;
+  function mailReport(at, c, topics, wrong, p) {
+    p = p || me(); let body = `Asir Peaks Academy — Exam report\n\nStudent: ${p.name} (${DATA[at.grade].label})\nExam: ${c.title} — ${c.examTitle}\nScore: ${at.score} / ${at.total} (${Math.round(at.score / at.total * 100)}%)\nDate: ${new Date(at.date).toLocaleString('en-GB')}\n\nBy topic:\n` + topics.map(x => `- ${x.l.title}: ${x.ok}/${x.n}`).join('\n') + `\n\nAnswer key (✗ = needs review):\n`;
     const lines = c.exam.map((q, i) => `${i + 1}${wrong.includes(i) ? ' ✗' : ''}: ${plain(correctHTML(q)).replace(/\s+/g, ' ')}`);
     for (const l of lines) { if (encodeURIComponent(body + l).length > 1750) { body += '…(open the platform for the full key)'; break; } body += l + '\n'; }
     return `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Exam report — ' + p.name + ' — ' + at.score + '/' + at.total)}&body=${encodeURIComponent(body)}`;
@@ -302,9 +346,63 @@
       <h2>Lesson practice</h2><div class="card">${[4, 6].map(g => DATA[g].subjects.math.lessons.filter(l => p.done[g + ':' + l.id]).map(l => `<div class="trow"><span>${l.icon} ${l.title} <small>(${DATA[g].label})</small></span><b>best ${p.done[g + ':' + l.id].best}/${p.done[g + ':' + l.id].total}</b></div>`).join('')).join('') || '<p class="muted">Finish a lesson practice to see it here.</p>'}</div></main>`;
   }
 
+  /* ── system admin ── */
+  const L = (ar, en) => mem.lang === 'ar' ? ar : en;
+  const adm = { key: null, setup: null, users: null, msg: '', err: '', busy: false };
+  async function admLoad() {
+    if (adm.setup === null) { const r = await api('admin.status'); adm.setup = r && r.ok ? r.setup : 'off'; }
+    if (adm.key && adm.setup === true) { const r = await api('admin.list', { key: adm.key }); if (r && r.ok) adm.users = r.users; else { adm.key = null; adm.users = null; adm.err = L('كلمة مرور المسؤول غير صحيحة.', 'Wrong admin password.'); } }
+    adm.busy = false; if (location.hash.indexOf('#/admin') === 0) render(true);
+  }
+  const fmtD = d => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  function vAdmin() {
+    const wrap = inner => header(true) + `<main class="pub narrow admin"><a class="backlink" href="#/">‹ ${esc(t('back'))}</a><h1>🛠 ${L('مسؤول النظام', 'System admin')}</h1>${inner}</main>`;
+    if (adm.setup === null) { if (!adm.busy) { adm.busy = true; admLoad(); } return wrap(`<p class="lead">${esc(t('wait'))}</p>`); }
+    if (adm.setup === 'off') return wrap(`<div class="card"><p class="lead">${L('خادم المنصة غير متاح حالياً. حاول بعد قليل.', 'The platform server is not available right now. Try again shortly.')}</p></div>`);
+    const err = `<p class="err" role="alert">${esc(adm.err)}</p>`;
+    if (adm.setup === false) return wrap(`<div class="card auth"><h2 style="margin-top:0">${L('إنشاء كلمة مرور المسؤول', 'Create the admin password')}</h2><p class="muted">${L('تُنشأ مرة واحدة فقط. اختر كلمة مرور قوية (6 خانات على الأقل) واحفظها.', 'This is done once. Choose a strong password (at least 6 characters) and keep it safe.')}</p>
+      <form data-admin="setup"><label>${L('كلمة المرور', 'Password')}<input name="key" type="password" dir="ltr" minlength="6" maxlength="64" autocomplete="new-password" required></label><label>${L('تأكيد كلمة المرور', 'Confirm password')}<input name="key2" type="password" dir="ltr" autocomplete="new-password" required></label>${err}<button class="btn big full" type="submit">${L('حفظ', 'Save')}</button></form></div>`);
+    if (!adm.key || !adm.users) { if (adm.key && !adm.busy) { adm.busy = true; admLoad(); } return wrap(`<div class="card auth"><form data-admin="login"><label>${L('كلمة مرور المسؤول', 'Admin password')}<input name="key" type="password" dir="ltr" autocomplete="current-password" required></label>${err}<button class="btn big full" type="submit">${adm.key ? esc(t('wait')) : L('دخول', 'Sign in')}</button></form></div>`); }
+    const tot = g => DATA[g].subjects.math.lessons.length, U = adm.users;
+    const fields = (u) => `<label>${L('الاسم', 'Name')}<input name="name" value="${esc(u.name || '')}" maxlength="40" required></label>
+      ${u.username ? '' : `<label>${L('اسم المستخدم', 'Username')}<input name="username" dir="ltr" autocapitalize="none" maxlength="20" required></label>`}
+      <label>${L('بريد وليّ الأمر', "Parent's email")}<input name="email" type="email" dir="ltr" value="${esc(u.email || '')}" required></label>
+      <div class="row2"><fieldset><legend>${L('الجنس', 'Gender')}</legend><div class="seg"><label><input type="radio" name="gender" value="boy" ${u.gender !== 'girl' ? 'checked' : ''}><span>👦</span></label><label><input type="radio" name="gender" value="girl" ${u.gender === 'girl' ? 'checked' : ''}><span>👧</span></label></div></fieldset><label>${L('العمر', 'Age')}<input name="age" type="number" min="6" max="16" value="${esc(u.age || '')}" required></label></div>
+      <fieldset><legend>${L('الصف', 'Grade')}</legend><div class="seg"><label><input type="radio" name="grade" value="4" ${u.grade !== 6 ? 'checked' : ''}><span>Grade 4</span></label><label><input type="radio" name="grade" value="6" ${u.grade === 6 ? 'checked' : ''}><span>Grade 6</span></label></div></fieldset>`;
+    const pinF = `<label>${L('باسكود جديد (4 أرقام)', 'New passcode (4 digits)')}<input class="pin" name="pin" type="password" dir="ltr" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label>`;
+    return wrap(`<p class="lead">${U.length} ${L('حساب طالب', 'student accounts')} · ${L('الصف الرابع', 'Grade 4')}: ${U.filter(u => u.grade === 4).length} · ${L('الصف السادس', 'Grade 6')}: ${U.filter(u => u.grade === 6).length}</p>
+      ${adm.msg ? `<div class="fb good"><b>✓ ${esc(adm.msg)}</b></div>` : ''}${adm.err ? `<div class="fb bad"><b>${esc(adm.err)}</b></div>` : ''}
+      <div class="cta"><button class="btn ghost" data-act="admrefresh">↻ ${L('تحديث', 'Refresh')}</button><button class="btn ghost" data-act="admlock">🔒 ${L('خروج المسؤول', 'Lock')}</button></div>
+      <details class="card adm"><summary>➕ ${L('إضافة طالب', 'Add a student')}</summary><form data-admin="create">${fields({})}${pinF.replace(L('باسكود جديد (4 أرقام)', 'New passcode (4 digits)'), L('الباسكود (4 أرقام)', 'Passcode (4 digits)'))}<button class="btn full" type="submit">${L('إنشاء الحساب', 'Create account')}</button></form></details>
+      <h2>${L('الطلاب', 'Students')}</h2>
+      ${U.map(u => { const d = Object.keys(u.done).filter(k => k.indexOf(u.grade + ':') === 0).length, last = u.attempts.slice(-1)[0]; return `<div class="card adm-user"><div class="au-head"><span class="licon">${u.gender === 'girl' ? '👧' : '👦'}</span><div class="grow"><h3>${esc(u.name)} <small dir="ltr">@${esc(u.username)}</small></h3><p dir="ltr" class="muted">${esc(u.email)}</p></div><span class="badge">G${u.grade}</span></div>
+        <p class="au-meta">${L('العمر', 'Age')} ${u.age} · ${L('الدروس', 'Lessons')} ${d}/${tot(u.grade)} · ${L('الاختبارات', 'Exams')} ${u.attempts.length}${last ? ` (${L('آخرها', 'last')} ${last.score}/${last.total})` : ''} · ${L('آخر نشاط', 'Last active')} ${fmtD(u.updated)}${u.locked ? ' · 🔒 ' + L('مقفل مؤقتاً', 'locked') : ''}${u.hasPin ? '' : ' · ⚠️ ' + L('بلا باسكود', 'no passcode')}</p>
+        <details><summary>🔑 ${L('إعادة ضبط الباسكود', 'Reset passcode')}</summary><form data-admin="reset" data-u="${esc(u.username)}">${pinF}<button class="btn full" type="submit">${L('حفظ الباسكود الجديد', 'Save new passcode')}</button></form></details>
+        <details><summary>✏️ ${L('تعديل البيانات والصف', 'Edit details & grade')}</summary><form data-admin="update" data-u="${esc(u.username)}">${fields(u)}<button class="btn full" type="submit">${L('حفظ التعديلات', 'Save changes')}</button></form></details>
+        <details><summary>📊 ${L('التقارير والتقدّم', 'Reports & progress')}</summary>${u.attempts.length ? u.attempts.slice().reverse().map(a => `<div class="trow"><span>${fmtD(a.date)} · G${a.grade} exam</span><b>${a.score}/${a.total}</b><a href="#/admin/report/${esc(u.username)}/${esc(a.id)}">${L('فتح', 'Open')}</a></div>`).join('') : `<p class="muted">${L('لا توجد اختبارات بعد.', 'No exams yet.')}</p>`}
+          ${[4, 6].map(g => DATA[g].subjects.math.lessons.filter(l => u.done[g + ':' + l.id]).map(l => `<div class="trow"><span>${l.icon} ${l.title} <small>(G${g})</small></span><b>${u.done[g + ':' + l.id].best}/${u.done[g + ':' + l.id].total}</b><em></em></div>`).join('')).join('')}</details>
+        <button class="link danger" data-act="admdelete" data-u="${esc(u.username)}">🗑 ${L('حذف الحساب', 'Delete account')}</button></div>`; }).join('') || `<p class="muted">${L('لا توجد حسابات بعد.', 'No accounts yet.')}</p>`}
+      <details class="card adm"><summary>🔐 ${L('تغيير كلمة مرور المسؤول', 'Change the admin password')}</summary><form data-admin="changekey"><label>${L('كلمة المرور الجديدة', 'New password')}<input name="newKey" type="password" dir="ltr" minlength="6" maxlength="64" autocomplete="new-password" required></label><button class="btn full" type="submit">${L('حفظ', 'Save')}</button></form></details>`);
+  }
+  const AERR = { taken: ['اسم المستخدم مستخدم من قبل.', 'This username is already taken.'], pin: ['الباسكود يجب أن يكون 4 أرقام.', 'The passcode must be 4 digits.'], username: ['اسم المستخدم: أحرف إنجليزية وأرقام (3 أو أكثر).', 'Username: English letters and numbers (3 or more).'], email: ['البريد غير صحيح.', 'Invalid email.'], age: ['العمر من 6 إلى 16.', 'Age must be 6 to 16.'], name: ['اكتب الاسم.', 'Enter the name.'], short: ['كلمة المرور 6 خانات على الأقل.', 'Password must be at least 6 characters.'], admin: ['كلمة مرور المسؤول غير صحيحة.', 'Wrong admin password.'], exists: ['كلمة مرور المسؤول منشأة من قبل.', 'The admin password is already set.'] };
+  async function onAdmin(form) {
+    const kind = form.dataset.admin, fd = new FormData(form), u = form.dataset.u, btn = form.querySelector('button[type=submit]');
+    const pin = String(fd.get('pin') || '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const prof = () => ({ name: fd.get('name'), username: String(fd.get('username') || u || '').trim().toLowerCase(), email: fd.get('email'), gender: fd.get('gender'), age: fd.get('age'), grade: Number(fd.get('grade')) });
+    adm.msg = ''; adm.err = ''; btn.disabled = true; let r;
+    if (kind === 'setup') { const k = String(fd.get('key') || ''); if (k !== fd.get('key2')) { adm.err = L('كلمتا المرور غير متطابقتين.', 'The two passwords do not match.'); return render(true); } r = await api('admin.setup', { key: k }); if (r && r.ok) { adm.setup = true; adm.key = k; adm.msg = L('تم إنشاء كلمة مرور المسؤول.', 'Admin password created.'); } else if (r && r.error === 'exists') adm.setup = true; }
+    else if (kind === 'login') { adm.key = String(fd.get('key') || ''); adm.busy = true; return admLoad(); }
+    else if (kind === 'reset') { r = await api('admin.reset', { key: adm.key, username: u, pin }); if (r && r.ok) adm.msg = L('تم ضبط باسكود جديد للحساب @', 'New passcode saved for @') + u; }
+    else if (kind === 'update') { r = await api('admin.update', { key: adm.key, username: u, profile: prof() }); if (r && r.ok) adm.msg = L('تم حفظ التعديلات للحساب @', 'Changes saved for @') + u; }
+    else if (kind === 'create') { r = await api('admin.create', { key: adm.key, profile: prof(), pin }); if (r && r.ok) adm.msg = L('تم إنشاء الحساب @', 'Account created: @') + r.profile.username; }
+    else if (kind === 'changekey') { const k = String(fd.get('newKey') || ''); r = await api('admin.changekey', { key: adm.key, newKey: k }); if (r && r.ok) { adm.key = k; adm.msg = L('تم تغيير كلمة مرور المسؤول.', 'Admin password changed.'); } }
+    if (!r) adm.err = L('تعذّر الاتصال بالخادم.', 'Could not reach the server.'); else if (!r.ok) { const m = AERR[r.error]; adm.err = m ? L(m[0], m[1]) : L('تعذّر تنفيذ العملية.', 'The action failed.'); if (r.error === 'admin') adm.key = null; }
+    adm.busy = true; admLoad(); window.scrollTo(0, 0);
+  }
+
   /* ── router ── */
   function render(keepScroll) {
-    const h = location.hash.replace(/^#\/?/, '').split('/'), p = me(), pubRoutes = ['', 'grades', 'auth'];
+    const h = location.hash.replace(/^#\/?/, '').split('/'), p = me(), pubRoutes = ['', 'grades', 'auth', 'admin'];
     let route = h[0] || '';
     if (!p && !pubRoutes.includes(route)) { location.hash = '#/auth/in'; return; }
     if (p && route === 'auth') { location.hash = '#/subjects'; return; }
@@ -312,8 +410,8 @@
     d.lang = pub ? mem.lang : 'en'; d.dir = pub && mem.lang === 'ar' ? 'rtl' : 'ltr';
     d.dataset.theme = mem.theme; d.dataset.kid = p && !pub ? p.gender : ''; d.dataset.age = p && !pub ? (p.grade === 4 ? 'young' : 'older') : '';
     if (route !== 'lesson' && speaking) { speechSynthesis.cancel(); speaking = false; }
-    if (route !== 'auth') authErr = '';
-    const V = { '': vHome, grades: vGrades, auth: () => vAuth(h[1], h[2]), subjects: vSubjects, math: vSubject, lessons: vLessons, lesson: () => vLesson(h[1]), practice: vPractice, exam: vExam, report: () => vReport(h[1]), reports: vReports };
+    if (route !== 'auth') authErr = ''; if (route !== 'admin') { adm.msg = ''; adm.err = ''; }
+    const V = { '': vHome, grades: vGrades, auth: () => vAuth(h[1], h[2]), subjects: vSubjects, math: vSubject, lessons: vLessons, lesson: () => vLesson(h[1]), practice: vPractice, exam: vExam, report: () => vReport(h[1]), reports: vReports, admin: () => h[1] === 'report' && adm.users ? vReport(h[3], adm.users.find(u => u.username === h[2]) || {}) : vAdmin() };
     const y = window.scrollY; app.innerHTML = (V[route] || vHome)(); if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
     const first = $('.qcard input:not([disabled])'); if (first && !keepScroll && window.innerWidth > 700) first.focus();
   }
@@ -324,10 +422,13 @@
     if (a === 'theme') { mem.theme = mem.theme === 'dark' ? 'light' : 'dark'; save(); render(true); }
     else if (a === 'lang') { mem.lang = mem.lang === 'ar' ? 'en' : 'ar'; save(); render(true); }
     else if (a === 'out') { if (confirm('Sign out?')) { mem.current = null; run = null; save(); location.hash = '#/'; } }
-    else if (a === 'switch') { p.grade = p.grade === 4 ? 6 : 4; run = null; save(); render(); }
+    else if (a === 'switch') { p.grade = p.grade === 4 ? 6 : 4; run = null; save(); pushSoon(true); render(); }
     else if (a === 'listen') { const l = course().lessons.find(x => x.id === b.dataset.id); speak([l.title, l.intro].concat(l.blocks.map(x => x.v ? '' : x.tip ? 'Remember: ' + x.tip : x.h + '. ' + x.p)).join('. ')); }
     else if (a === 'practice') startPractice(b.dataset.id), render();
     else if (a === 'print') window.print();
+    else if (a === 'admlock') { adm.key = null; adm.users = null; adm.msg = adm.err = ''; render(); }
+    else if (a === 'admrefresh') { adm.msg = adm.err = ''; adm.busy = true; admLoad(); }
+    else if (a === 'admdelete') { const u = b.dataset.u; if (confirm(L('حذف الحساب @' + u + ' نهائياً مع كل تقدّمه؟ لا يمكن التراجع.', 'Permanently delete @' + u + ' and all of its progress? This cannot be undone.'))) api('admin.delete', { key: adm.key, username: u }).then(r => { adm.msg = r && r.ok ? L('تم حذف الحساب @', 'Deleted @') + u : ''; adm.err = r && r.ok ? '' : L('تعذّر الحذف.', 'Delete failed.'); adm.busy = true; admLoad(); }); }
     else if (a === 'pick' || a === 'sign') {
       const val = a === 'pick' ? +b.dataset.i : b.dataset.s; run.answers[run.i] = val;
       if (run.mode === 'practice') lockPractice(); else render(true);
@@ -346,8 +447,9 @@
     const ins = Array.from(document.querySelectorAll('input[data-f]')), k = ins.indexOf(e.target);
     if (k + 1 < ins.length) ins[k + 1].focus(); else if (run.mode === 'practice') lockPractice(); else if (run.i + 1 < run.qs.length) { run.i++; render(); }
   });
-  document.addEventListener('submit', e => { if (e.target.id === 'authForm') { e.preventDefault(); onAuth(e.target); } });
+  document.addEventListener('submit', e => { if (e.target.id === 'authForm') { e.preventDefault(); onAuth(e.target); } else if (e.target.dataset.admin) { e.preventDefault(); onAdmin(e.target); } });
   window.addEventListener('hashchange', () => render());
   window.addEventListener('beforeunload', e => { if (run && run.mode === 'exam' && run.answers.length) { e.preventDefault(); e.returnValue = ''; } });
   render();
+  bootSync();
 })();

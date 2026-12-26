@@ -128,3 +128,6 @@ input:focus{outline:none;border-color:var(--accent)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.top,.noprint,.crumb,.toast{display:none!important}body{background:#fff}.card,.rev{box-shadow:none;break-inside:avoid}details.key:not([open]){display:none}main{padding:0}}
 input.pin{letter-spacing:.6em;text-align:center;font-size:1.3rem;max-width:200px;display:block}
+.admin details{margin-top:10px}.admin details summary{cursor:pointer;font-family:var(--head);font-weight:700;padding:6px 0}.admin details form{padding-top:8px}
+.adm-user{margin-top:12px}.au-head{display:flex;gap:12px;align-items:center}.au-head h3{margin:0}.au-head p{margin:0;font-size:.9rem;word-break:break-all}.au-meta{font-size:.9rem;color:var(--muted);margin:10px 0 0}
+.link.danger{color:var(--bad);margin-top:8px;display:inline-block}.admin .fb{margin:10px 0}.admin .trow{grid-template-columns:1fr auto auto}footer a{color:inherit}
