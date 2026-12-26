@@ -25,7 +25,7 @@
       about: 'من نحن', aboutText: 'علي بن منصور، والدٌ لطفلين، شغوفٌ بالتقنية.', contact: 'للتواصل', chooseGrade: 'اختر الصف', chooseGradeSub: 'اختر صفّك الدراسي لنجهّز لك مقرراتك.',
       back: 'رجوع', signup: 'حساب جديد', haveAcc: 'لدي حساب', childName: 'اسم الطالب/ـة', username: 'اسم المستخدم', usernameHint: 'أحرف إنجليزية وأرقام، 3 خانات على الأقل', email: 'بريد وليّ الأمر', iam: 'أنا', boy: 'ولد', girl: 'بنت', age: 'العمر', grade: 'الصف',
       create: 'أنشئ حسابي', enter: 'دخول', deviceNote: 'يُحفظ حسابك وتقدّمك على هذا الجهاز. يمكن تسجيل أكثر من طفل بالبريد نفسه بأسماء مستخدمين مختلفة.',
-      eName: 'اكتب اسم الطالب.', eUser: 'اسم المستخدم: أحرف إنجليزية وأرقام فقط (3 خانات أو أكثر).', eTaken: 'اسم المستخدم مستخدم من قبل على هذا الجهاز.', eEmail: 'اكتب بريداً إلكترونياً صحيحاً.', eAge: 'اكتب العمر (من 6 إلى 16).', eNo: 'لم نجد هذا الحساب على هذا الجهاز. تأكد من اسم المستخدم والبريد، أو أنشئ حساباً جديداً.',
+      eName: 'اكتب اسم الطالب.', eUser: 'اسم المستخدم: أحرف إنجليزية وأرقام فقط (3 خانات أو أكثر).', eTaken: 'اسم المستخدم مستخدم من قبل على هذا الجهاز.', eEmail: 'اكتب بريداً إلكترونياً صحيحاً.', eAge: 'اكتب العمر (من 6 إلى 16).', ePin: 'الباسكود يجب أن يكون 4 أرقام.', eNo: 'اسم المستخدم أو الباسكود غير صحيح، أو أن الحساب غير موجود على هذا الجهاز.', pin: 'الباسكود (4 أرقام)', pinHint: 'احفظه جيداً: ستدخل به في كل مرة',
       rights: 'أكاديمية قمم عسير', after: 'بعد الدخول تكون الدروس والاختبارات باللغة الإنجليزية.'
     },
     en: {
@@ -36,7 +36,7 @@
       about: 'About us', aboutText: 'Ali bin Mansour — a father of two with a passion for technology.', contact: 'Contact', chooseGrade: 'Choose your grade', chooseGradeSub: 'Pick your grade and we will get your subjects ready.',
       back: 'Back', signup: 'New account', haveAcc: 'I have an account', childName: "Student's name", username: 'Username', usernameHint: 'English letters and numbers, at least 3', email: "Parent's email", iam: 'I am a', boy: 'Boy', girl: 'Girl', age: 'Age', grade: 'Grade',
       create: 'Create my account', enter: 'Sign in', deviceNote: 'Your account and progress are saved on this device. Several children can share one email with different usernames.',
-      eName: "Enter the student's name.", eUser: 'Username: English letters and numbers only (3 or more).', eTaken: 'This username is already used on this device.', eEmail: 'Enter a valid email address.', eAge: 'Enter an age from 6 to 16.', eNo: 'We could not find this account on this device. Check the username and email, or create a new account.',
+      eName: "Enter the student's name.", eUser: 'Username: English letters and numbers only (3 or more).', eTaken: 'This username is already used on this device.', eEmail: 'Enter a valid email address.', eAge: 'Enter an age from 6 to 16.', ePin: 'The passcode must be 4 digits.', eNo: 'Wrong username or passcode, or this account is not on this device.', pin: 'Passcode (4 digits)', pinHint: 'Remember it: you will use it every time you sign in',
       rights: 'Asir Peaks Academy', after: 'After signing in, lessons and exams are in English.'
     }
   };
@@ -147,7 +147,8 @@
       <form id="authForm" novalidate>
         ${up ? `<label>${esc(t('childName'))}<input name="name" autocomplete="off" maxlength="40" required></label>` : ''}
         <label>${esc(t('username'))}<input name="username" dir="ltr" autocapitalize="none" autocomplete="username" maxlength="20" required>${up ? `<small>${esc(t('usernameHint'))}</small>` : ''}</label>
-        <label>${esc(t('email'))}<input name="email" type="email" dir="ltr" autocomplete="email" required></label>
+        ${up ? `<label>${esc(t('email'))}<input name="email" type="email" dir="ltr" autocomplete="email" required></label>` : ''}
+        <label>${esc(t('pin'))}<input class="pin" name="pin" type="password" dir="ltr" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="••••" required>${up ? `<small>${esc(t('pinHint'))}</small>` : ''}</label>
         ${up ? `<div class="row2"><fieldset><legend>${esc(t('iam'))}</legend><div class="seg"><label><input type="radio" name="gender" value="boy" checked><span>👦 ${esc(t('boy'))}</span></label><label><input type="radio" name="gender" value="girl"><span>👧 ${esc(t('girl'))}</span></label></div></fieldset>
           <label>${esc(t('age'))}<input name="age" type="number" inputmode="numeric" min="6" max="16" required></label></div>
           <fieldset><legend>${esc(t('grade'))}</legend><div class="seg"><label><input type="radio" name="grade" value="4" ${g !== 6 ? 'checked' : ''}><span>${esc(t('g4'))}</span></label><label><input type="radio" name="grade" value="6" ${g === 6 ? 'checked' : ''}><span>${esc(t('g6'))}</span></label></div></fieldset>` : ''}
@@ -157,16 +158,16 @@
       </form></div></main>`;
   }
   function onAuth(form) {
-    const fd = new FormData(form), username = String(fd.get('username') || '').trim().toLowerCase(), email = String(fd.get('email') || '').trim().toLowerCase();
+    const fd = new FormData(form), username = String(fd.get('username') || '').trim().toLowerCase(), email = String(fd.get('email') || '').trim().toLowerCase(), pin = String(fd.get('pin') || '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
     authErr = '';
     if (authTab === 'in') {
       const p = mem.profiles[username];
-      if (!p || p.email !== email) authErr = t('eNo'); else { mem.current = username; save(); location.hash = '#/subjects'; return; }
+      if (!/^\d{4}$/.test(pin)) authErr = t('ePin'); else if (!p || (p.pin && p.pin !== pin)) authErr = t('eNo'); else { if (!p.pin) p.pin = pin; mem.current = username; save(); location.hash = '#/subjects'; return; }
     } else {
       const name = String(fd.get('name') || '').trim(), age = parseInt(fd.get('age'), 10);
       if (!name) authErr = t('eName'); else if (!/^[a-z0-9_]{3,20}$/.test(username)) authErr = t('eUser'); else if (mem.profiles[username]) authErr = t('eTaken');
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) authErr = t('eEmail'); else if (!(age >= 6 && age <= 16)) authErr = t('eAge');
-      else { mem.profiles[username] = { name, username, email, gender: fd.get('gender') === 'girl' ? 'girl' : 'boy', age, grade: fd.get('grade') === '6' ? 6 : 4, done: {}, attempts: [] }; mem.current = username; save(); location.hash = '#/subjects'; return; }
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) authErr = t('eEmail'); else if (!(age >= 6 && age <= 16)) authErr = t('eAge'); else if (!/^\d{4}$/.test(pin)) authErr = t('ePin');
+      else { mem.profiles[username] = { name, username, email, pin, gender: fd.get('gender') === 'girl' ? 'girl' : 'boy', age, grade: fd.get('grade') === '6' ? 6 : 4, done: {}, attempts: [] }; mem.current = username; save(); location.hash = '#/subjects'; return; }
     }
     const e = $('.err'); if (e) e.textContent = authErr;
   }
