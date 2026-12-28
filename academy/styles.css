@@ -133,3 +133,18 @@ input.pin{letter-spacing:.6em;text-align:center;font-size:1.3rem;max-width:200px
 .link.danger{color:var(--bad);margin-top:8px;display:inline-block}.admin .fb{margin:10px 0}.admin .trow{grid-template-columns:1fr auto auto}footer a{color:inherit}
 select{font:inherit;font-weight:700;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:46px;margin-top:5px}
 .vset label,.vset legend{display:block;font-weight:700;margin-bottom:6px}.vset fieldset,.vset>label{margin-bottom:14px}.seg.wrap{flex-wrap:wrap}.seg.wrap label{flex:1 1 44%}.vset .seg label{margin:0}
+/* questions & solutions */
+.gate.solve{border-top:5px solid var(--accent)}
+.qno .topic{float:inline-end;font-size:.85rem;font-weight:700;text-decoration:none;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));padding:3px 10px;border-radius:999px}
+.solcard{margin-top:12px;border-inline-start:6px solid var(--green)}
+.sol .ask{background:color-mix(in srgb,var(--accent) 9%,var(--surface));border-radius:12px;padding:12px 14px;margin-bottom:14px}.sol .ask p{margin:.25em 0 0;font-size:1.05rem}
+.sol .solh{display:block;font-family:var(--head);margin-bottom:6px}
+.steps{list-style:none;counter-reset:st;margin:0;padding:0;display:grid;gap:8px}
+.steps li{counter-increment:st;position:relative;padding:10px 12px 10px 52px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:1.05rem;line-height:1.5}
+.steps li::before{content:counter(st);position:absolute;left:10px;top:9px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.95rem;color:#fff;background:var(--green)}
+.sol .ans{margin:14px 0 0;padding:12px 14px;border-radius:12px;font-size:1.1rem;background:color-mix(in srgb,var(--good) 14%,var(--surface));border:1px solid var(--good)}
+.enav a.btn{flex:1;max-width:220px;text-align:center}.enav a.off{visibility:hidden}
+.dots a{display:grid;place-items:center;font-weight:700;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}
+.dots a.ans{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--surface))}.dots a.cur{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.rev details.more{margin-top:8px}.rev details.more summary{cursor:pointer;font-weight:700;color:var(--accent);padding:4px 0}.rev details.more .steps li{font-size:1rem}
+@media print{.rev details.more:not([open]){display:none}}

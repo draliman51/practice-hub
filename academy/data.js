@@ -399,6 +399,219 @@
     I('gcflcm', 'Find the least common multiple (LCM) of 6 and 7.', [F(42)], '6 and 7 share no factors except 1, so multiply them: 6 × 7 = 42.')
   ];
 
+  /* ───────────── detailed step-by-step solutions (one per exam question, same order) ───────────── */
+  const Z = (ask, ...steps) => ({ ask, steps });
+  const SG = { '<': '&lt;', '>': '&gt;', '=': '=' };
+  const sTimes = (a, b, ask) => ({
+    ask: ask || `We need the number that is ${a} times as many as ${b}.`,
+    steps: [
+      `"Times as many" (or "times more") means equal groups, so we <b>multiply</b>.`,
+      `Picture ${a} groups with ${b} in each group: ${Array(a).fill(b).join(' + ')}.`,
+      `Multiply: ${a} × ${b} = ${a * b}.`,
+      `Check by dividing: ${a * b} ÷ ${a} = ${b} ✓`
+    ], v: { kind: 'bar', n: a, val: b }
+  });
+  const sBack = (total, k) => Z(
+    `Lila has ${total} postcards. That is ${k} times the number Karen has. We need Karen's number.`,
+    `Lila's number (${total}) is the big one. Karen's number is the smaller one.`,
+    `Write it as a multiplication with a missing number: ${k} × ? = ${total}.`,
+    `To find a missing factor we do the opposite of multiplying — we <b>divide</b>: ${total} ÷ ${k} = ${total / k}.`,
+    `Check: ${k} × ${total / k} = ${total} ✓`,
+    `Watch out: multiplying ${total} × ${k} would make Karen's number bigger than Lila's, and that cannot be right.`
+  );
+  const sExp = (m, n) => { const [h, t, o] = String(n).split('').map(Number); return Z(
+    `We need another way to write ${m} × ${n}, with ${n} broken into parts.`,
+    `Look at each digit of ${n} and its place: ${h} is in the hundreds place, ${t} is in the tens place and ${o} is in the ones place.`,
+    `${h} hundreds = ${h}00, ${t} ten${t > 1 ? 's' : ''} = ${t}0 and ${o} one${o > 1 ? 's' : ''} = ${o}. So ${n} = ${h}00 + ${t}0 + ${o}.`,
+    `Keep the ${m} in front and put the parts inside parentheses: ${m} × (${h}00 + ${t}0 + ${o}).`,
+    `Check: ${h}00 + ${t}0 + ${o} = ${n} ✓ The other choices add up to a different number.`
+  ); };
+  const sTens = (n, m) => { const z = String(n).length - 1, base = n / Math.pow(10, z); return Z(
+    `We need ${f(n)} × ${m}.`,
+    `Cover the zeros and use the basic fact: ${base} × ${m} = ${base * m}.`,
+    `Count the zeros in ${f(n)}: there ${z === 1 ? 'is 1 zero' : 'are ' + z + ' zeros'}.`,
+    `Write ${base * m} and put ${z === 1 ? 'the zero' : 'the ' + z + ' zeros'} back on the end: ${f(n * m)}.`,
+    `So ${f(n)} × ${m} = ${f(n * m)}.`
+  ); };
+  const sM21 = (a, b) => { const o = a % 10, t = a - o; return {
+    ask: `We need the product ${a} × ${b}.`,
+    steps: [
+      `Break ${a} into tens and ones: ${a} = ${t} + ${o}.`,
+      `Multiply the ones: ${o} × ${b} = ${o * b}.`,
+      `Multiply the tens: ${t} × ${b} = ${t * b}.`,
+      `Add the two parts: ${t * b} + ${o * b} = ${f(a * b)}.`,
+      `So ${a} × ${b} = ${f(a * b)}.`
+    ], v: { kind: 'vmul', a, b, steps: [o * b, t * b], ans: a * b }
+  }; };
+  const sM22 = (a, b) => { const o = b % 10, t = b - o; return {
+    ask: `We need the product ${a} × ${b}.`,
+    steps: [
+      `Break ${b} into tens and ones: ${b} = ${t} + ${o}.`,
+      `First multiply by the ones: ${a} × ${o} = ${f(a * o)}.`,
+      `Then multiply by the tens: ${a} × ${t} = ${f(a * t)}. (Work out ${a} × ${t / 10} = ${f(a * t / 10)}, then put a zero on the end.)`,
+      `Add the two partial products: ${f(a * o)} + ${f(a * t)} = ${f(a * b)}.`,
+      `So ${a} × ${b} = ${f(a * b)}.`
+    ], v: { kind: 'vmul', a, b, steps: [a * o, a * t], ans: a * b }
+  }; };
+  const sArea = (r, c) => Z(
+    `We need the number that belongs in the empty box (?).`,
+    `In an area model every box is its row number × its column number.`,
+    `Find the row of the empty box: the number at its left is ${r}.`,
+    `Find the column of the empty box: the number above it is ${c}.`,
+    `Multiply them: ${r} × ${c} = ${f(r * c)}.`
+  );
+  const tryDiv = (o, k, what) => `${o} ÷ ${k} = ${Math.floor(o / k)}${o % k ? ` remainder ${o % k} ✗${what ? ' (' + what + ')' : ''}` : ' with nothing left over ✓'}`;
+  const sPens = (k, opts, ans) => Z(
+    `${k} students share the pens equally with none left over. We need a number that ${k} divides exactly.`,
+    `Test each choice by dividing it by ${k}.`,
+    ...opts.map(o => tryDiv(o, k, 'some pens are left over')),
+    `Only ${ans} can be shared equally, so the answer is ${ans}.`
+  );
+  const sDivBy = (n, opts, ans) => Z(
+    `We need the choice that also divides ${n} exactly.`,
+    `"Divisible" means we can divide and nothing is left over.`,
+    ...opts.map(o => `${n} ÷ ${o} = ${Math.floor(n / o)}${n % o ? ` remainder ${n % o} ✗` : ' with nothing left over ✓'}`),
+    `So ${n} is divisible by 2, 5 and ${ans}.`
+  );
+  const sShelf = (n, per) => { const q = Math.floor(n / per), r = n % per; return Z(
+    `There are ${n} books and ${per} books fit on a shelf. We need enough shelves for <b>all</b> the books.`,
+    `Divide the books into groups of ${per}: ${n} ÷ ${per}. Use the fact ${per} × ${q} = ${per * q}.`,
+    `Subtract to see what is left: ${n} − ${per * q} = ${r}. So ${n} ÷ ${per} = ${q} R${r}.`,
+    `${q} shelves are full, but ${r} books are still left over. They need a shelf too.`,
+    `Add one more shelf: ${q} + 1 = ${q + 1} shelves.`,
+    `Watch out: answering ${q} forgets the leftover books.`
+  ); };
+  const sDiv = (a, b) => { const q = Math.floor(a / b), r = a % b; return Z(
+    `We need ${a} ÷ ${b}: how many ${b}s fit in ${a}, and what is left over.`,
+    `Find the multiple of ${b} that is closest to ${a} without going over: ${b} × ${q} = ${b * q}${r ? ` (the next one, ${b} × ${q + 1} = ${b * (q + 1)}, is too big)` : ''}.`,
+    r ? `Subtract to find what is left: ${a} − ${b * q} = ${r}.` : `${b} × ${q} is exactly ${a}, so nothing is left over.`,
+    r ? `${r} is smaller than ${b}, so it is the remainder.` : `There is no remainder.`,
+    `So ${a} ÷ ${b} = ${q}${r ? `, R${r}` : ''}.`
+  ); };
+  const sCmp = (l, lv, lhow, r, rv, rhow) => { const s = lv < rv ? '<' : lv > rv ? '>' : '='; return Z(
+    `We need to put &lt;, &gt; or = between ${l} and ${r}.`,
+    `Work out the left side. ${lhow} So ${l} = ${f(lv)}.`,
+    `Work out the right side. ${rhow} So ${r} = ${f(rv)}.`,
+    `Compare the two values: ${f(lv)} ${SG[s]} ${f(rv)}.`,
+    `So ${l} ${SG[s]} ${r}.${s === '=' ? ' Both sides have the same value.' : ' The open side of the sign always faces the bigger value.'}`
+  ); };
+  const jamal = (a, b) => sTimes(a, b, `Laila weighs ${b} pounds. Jamal weighs ${a} times as much. We need Jamal's weight.`);
+
+  const g4sol = [
+    sTimes(6, 6), sTimes(3, 8), sTimes(5, 9),
+    sExp(6, 254), sExp(9, 751), sExp(4, 315),
+    sTens(5000, 4), sTens(500, 4), sTens(50, 4),
+    sM21(27, 4), sM21(28, 6), sM21(82, 9),
+    sArea(20, 7), sArea(8, 4), sArea(8, 30),
+    sPens(5, [22, 35, 36, 51], 35), sPens(4, [22, 35, 36, 51], 36), sPens(7, [22, 15, 36, 14], 14),
+    sShelf(50, 9), sShelf(40, 6), sShelf(25, 7),
+    sBack(24, 4), sBack(42, 6), sBack(18, 2),
+    sDivBy(20, [10, 9, 7, 6], 10), sDivBy(30, [8, 9, 7, 6], 6), sDivBy(40, [8, 9, 7, 6], 8),
+    sDiv(35, 4), sDiv(37, 4), sDiv(56, 7),
+    sCmp('1600 ÷ 4', 400, '16 ÷ 4 = 4, then put the two zeros back: 400.', '5 × 80', 400, '5 × 8 = 40, then put the zero back: 400.'),
+    sCmp('900 × 9', 8100, '9 × 9 = 81, then put the two zeros back: 8,100.', '900 ÷ 9', 100, '9 ÷ 9 = 1, then put the two zeros back: 100.'),
+    sCmp('20 × 17', 340, '2 × 17 = 34, then put the zero back: 340.', '19 × 20', 380, '19 × 2 = 38, then put the zero back: 380.'),
+    sCmp('400 ÷ 8', 50, '40 ÷ 8 = 5, then put one zero back: 50.', '16 × 8', 128, '10 × 8 = 80 and 6 × 8 = 48. 80 + 48 = 128.'),
+    sCmp('10 ÷ 5', 2, 'Two 5s make 10.', '5 × 10', 50, '5 × 1 = 5, then put the zero back: 50.'),
+    sCmp('900 × 9', 8100, '9 × 9 = 81, then put the two zeros back: 8,100.', '900 + 9', 909, 'This side is an addition, not a multiplication: 900 + 9 = 909.'),
+    sCmp('30 × 17', 510, '3 × 17 = 51, then put the zero back: 510.', '16 × 30', 480, '16 × 3 = 48, then put the zero back: 480.'),
+    sCmp('800 ÷ 8', 100, '8 ÷ 8 = 1, then put the two zeros back: 100.', '16 × 8', 128, '10 × 8 = 80 and 6 × 8 = 48. 80 + 48 = 128.'),
+    sM21(83, 2), sM22(89, 24), sM21(75, 6), sM22(62, 55),
+    jamal(6, 10), jamal(5, 9), jamal(8, 7)
+  ];
+
+  const toPct = (a, b, k, op) => Z(
+    `We need to write the ratio ${a} out of ${b} as a percent.`,
+    `Write the ratio as a fraction: ${a}/${b}.`,
+    `Percent means "out of 100", so we want an equivalent fraction with 100 on the bottom.`,
+    op === '÷' ? `${b} ÷ ${k} = 100, so divide the top and the bottom by ${k}: (${a} ÷ ${k})/(${b} ÷ ${k}) = ${a / k}/100.` : `${b} × ${k} = 100, so multiply the top and the bottom by ${k}: (${a} × ${k})/(${b} × ${k}) = ${a * k}/100.`,
+    `${op === '÷' ? a / k : a * k}/100 means ${op === '÷' ? a / k : a * k} out of 100, which is ${op === '÷' ? a / k : a * k}%.`
+  );
+  const facs = n => { const o = []; for (let i = 1; i <= n; i++) if (n % i === 0) o.push(i); return o; };
+  const sGCF = (a, b) => { const g = gcd(a, b); return Z(
+    `We need the greatest common factor (GCF) of ${a} and ${b}: the biggest number that divides both.`,
+    `List all the factors of ${a}: ${facs(a).join(', ')}.`,
+    `List all the factors of ${b}: ${facs(b).join(', ')}.`,
+    `Find the factors that are in both lists: ${facs(a).filter(x => b % x === 0).join(', ')}.`,
+    `The greatest of these is ${g}. So the GCF is ${g}.`,
+    `Check: ${a} ÷ ${g} = ${a / g} and ${b} ÷ ${g} = ${b / g}, both with nothing left over ✓`
+  ); };
+  const sLCM = (a, b) => { const L = a * b / gcd(a, b), big = Math.max(a, b), small = Math.min(a, b), list = []; for (let m = big; m <= L; m += big) list.push(m); return Z(
+    `We need the least common multiple (LCM) of ${a} and ${b}: the smallest number that both go into.`,
+    `List the multiples of the bigger number, ${big}: ${list.join(', ')}…`,
+    `Test each one: can it be divided by ${small} with nothing left over?`,
+    ...list.map(m => `${m} ÷ ${small} = ${m % small ? Math.floor(m / small) + ' remainder ' + (m % small) + ' ✗' : m / small + ' ✓'}`),
+    `The first multiple that works is ${L}. So the LCM is ${f(L)}.`
+  ); };
+
+  const g6sol = [
+    Z('We need 25% of 80, a part of the whole 80.', '25% means 25 out of 100. As a fraction, 25/100 = 1/4.', 'So 25% of 80 is one quarter of 80.', 'Divide by 4: 80 ÷ 4 = 20.', 'Check another way: 0.25 × 80 = 20 ✓'),
+    Z('We need 60% written as a decimal.', 'Percent means "out of 100", so 60% = 60/100.', 'Dividing by 100 moves the decimal point 2 places to the left: 60. → 0.60.', '0.60 is the same as 0.6.', 'Watch out: 0.06 is only 6%, and 6.0 is 600%.'),
+    Z('The shirt costs $50 and is 10% off. We need the money saved, which is 10% of $50.', 'Change the percent to a decimal: 10% = 0.10.', 'Multiply by the price: 0.10 × 50 = 5.', 'You save $5.', 'Quick way: 10% of a number is the number ÷ 10, and 50 ÷ 10 = 5 ✓'),
+    Z('Sara got 15 right out of 20. We need that as a percent.', 'Write it as a fraction: part/whole = 15/20.', 'We want 100 on the bottom. 20 × 5 = 100, so multiply the top and the bottom by 5.', '(15 × 5)/(20 × 5) = 75/100.', '75 out of 100 is 75%.'),
+    Z('We need 50% of 140.', '50% means 50 out of 100, which is one half.', 'Half of 140: 140 ÷ 2 = 70.', 'Check: 0.50 × 140 = 70 ✓'),
+    { ask: `We need the value of ${sup(2, 4)}.`, steps: ['The base is 2 and the exponent is 4. The exponent tells us how many times to multiply the base by itself.', `${sup(2, 4)} = 2 × 2 × 2 × 2.`, 'Multiply step by step: 2 × 2 = 4, then 4 × 2 = 8, then 8 × 2 = 16.', `So ${sup(2, 4)} = 16.`, 'Watch out: it is not 2 × 4 = 8.'], v: { kind: 'pow', b: 2, e: 4 } },
+    Z('We need the value of 10 + 3 × 4.', 'Order of operations: multiplication comes before addition, even when the addition is written first.', 'Multiply first: 3 × 4 = 12.', 'Then add: 10 + 12 = 22.', 'Watch out: adding first gives 13 × 4 = 52, which is wrong.'),
+    Z('We need the value of 5n + 2 when n = 4.', '5n means 5 × n.', 'Replace n with 4: 5(4) + 2.', 'Multiply first: 5 × 4 = 20.', 'Then add: 20 + 2 = 22.'),
+    Z('We need an expression for "9 less than a number x".', '"Less than" means subtract, and it flips the order of the words.', 'We start with the number x and take 9 away from it.', 'So we write x − 9.', 'Try a number to check: if x = 20, then 9 less than 20 is 11, and 20 − 9 = 11 ✓ (9 − x would give 9 − 20, which is different.)'),
+    Z(`We need the value of ${sup('(8 − 3)', 2)}.`, 'Order of operations: parentheses first, then exponents.', 'Inside the parentheses: 8 − 3 = 5.', `Now the exponent: ${sup(5, 2)} = 5 × 5 = 25.`, `Watch out: ${sup(5, 2)} is not 5 × 2 = 10.`),
+    Z('We need 6 + (4 + x) rewritten with the Associative Property.', 'The Associative Property changes the <b>grouping</b>: the parentheses move, but the numbers stay in the same order.', 'Original grouping: 6 + (4 + x). Here 4 and x are grouped.', 'New grouping: (6 + 4) + x. Now 6 and 4 are grouped, and the order 6, 4, x is the same.', 'The other choices change the order, multiply, or join terms that are not like terms.'),
+    Z('We need 5 + 9 rewritten with the Commutative Property.', 'The Commutative Property changes the <b>order</b> of the numbers.', 'Swap the two numbers: 5 + 9 becomes 9 + 5.', 'Check: 5 + 9 = 14 and 9 + 5 = 14 ✓'),
+    Z('We need an expression equal to 3(x + 4), using the Distributive Property.', 'The 3 outside multiplies <b>every</b> term inside the parentheses.', 'Multiply 3 by x: 3 × x = 3x.', 'Multiply 3 by 4: 3 × 4 = 12.', 'Keep the plus sign between them: 3x + 12.', 'Watch out: 3x + 4 forgets to multiply the 4.'),
+    sGCF(12, 18),
+    sLCM(4, 6),
+    toPct(1, 5, 20), toPct(18, 25, 4), toPct(3, 20, 5), toPct(56, 200, 2, '÷'),
+    Z('We need 90% as a decimal and as a fraction in simplest form.', 'Decimal: divide by 100 by moving the decimal point 2 places left. 90 ÷ 100 = 0.90 = 0.9.', 'Fraction: percent means out of 100, so 90% = 90/100.', 'Simplify: 90 and 100 can both be divided by 10. 90 ÷ 10 = 9 and 100 ÷ 10 = 10.', 'So 90% = 0.9 = 9/10.'),
+    Z('We need 175% as a decimal and as a mixed number in simplest form.', 'Decimal: 175 ÷ 100 = 1.75 (move the decimal point 2 places left).', 'Fraction: 175% = 175/100. This is more than 1 whole, because 100/100 = 1.', '175/100 = 1 whole and 75/100.', 'Simplify 75/100 by dividing the top and the bottom by 25: 3/4.', 'So 175% = 1.75 = 1 3/4.'),
+    Z('We need 0.4% as a decimal and as a fraction in simplest form.', '0.4% is less than 1%, so the answer will be very small.', 'Decimal: 0.4 ÷ 100 = 0.004 (move the decimal point 2 places left, filling with zeros).', 'Fraction: 0.004 is 4 thousandths = 4/1000.', 'Simplify by dividing the top and the bottom by 4: 4 ÷ 4 = 1 and 1000 ÷ 4 = 250.', 'So 0.4% = 0.004 = 1/250.'),
+    Z('We need 0.04 as a percent and as a fraction in simplest form.', 'Percent: multiply by 100 by moving the decimal point 2 places right. 0.04 × 100 = 4, so 0.04 = 4%.', 'Fraction: 0.04 is 4 hundredths = 4/100.', 'Simplify by dividing the top and the bottom by 4: 4 ÷ 4 = 1 and 100 ÷ 4 = 25.', 'So 0.04 = 4% = 1/25.'),
+    Z('We need 0.75 as a percent and as a fraction in simplest form.', 'Percent: 0.75 × 100 = 75, so 0.75 = 75%.', 'Fraction: 0.75 is 75 hundredths = 75/100.', 'Simplify by dividing the top and the bottom by 25: 75 ÷ 25 = 3 and 100 ÷ 25 = 4.', 'So 0.75 = 75% = 3/4.'),
+    Z('We need 2.5 as a percent and as a mixed number in simplest form.', 'Percent: 2.5 × 100 = 250, so 2.5 = 250%. It is more than 100% because 2.5 is more than 1.', 'Mixed number: 2.5 is 2 wholes and 5 tenths = 2 5/10.', 'Simplify 5/10 by dividing the top and the bottom by 5: 1/2.', 'So 2.5 = 250% = 2 1/2.'),
+    Z('We need 3/5 as a decimal and as a percent.', 'A fraction is a division: 3/5 = 3 ÷ 5.', '3 ÷ 5 = 0.6. (Or make tenths: 3/5 = 6/10 = 0.6.)', 'Percent: multiply the decimal by 100. 0.6 × 100 = 60.', 'So 3/5 = 0.6 = 60%.'),
+    Z('We need 1 3/8 as a decimal and as a percent.', 'Keep the whole number 1 and change only the fraction 3/8.', '3/8 = 3 ÷ 8 = 0.375.', 'Put the whole number back: 1 + 0.375 = 1.375.', 'Percent: 1.375 × 100 = 137.5.', 'So 1 3/8 = 1.375 = 137.5%.'),
+    Z('We need 1/200 as a decimal and as a percent.', 'Make the bottom 1,000: multiply the top and the bottom by 5. 1/200 = 5/1000.', '5 thousandths as a decimal is 0.005.', 'Percent: 0.005 × 100 = 0.5.', 'So 1/200 = 0.005 = 0.5%. That is half of one percent.'),
+    Z('We need to compare 15% and 0.145.', 'Write both in the same form. Change the percent to a decimal: 15% = 15 ÷ 100 = 0.15.', 'Give both the same number of decimal places: 0.150 and 0.145.', 'Compare the thousandths: 150 thousandths is more than 145 thousandths.', 'So 15% &gt; 0.145.'),
+    Z('We need to compare 4/5 and 0.9.', 'Write both as decimals. 4/5 = 4 ÷ 5 = 0.8.', 'Now compare 0.8 and 0.9.', '8 tenths is less than 9 tenths.', 'So 4/5 &lt; 0.9.'),
+    Z('We need to compare 35% and 1/3.', 'Write both as decimals. 35% = 0.35.', '1/3 = 1 ÷ 3 = 0.333… (the 3 repeats).', 'Compare 0.350 and 0.333…: 0.350 is greater.', 'So 35% &gt; 1/3.'),
+    Z('We need the percent of 60 that 15 is.', 'percent = part ÷ whole. The part is 15 and the whole is 60.', 'Write the fraction: 15/60.', 'Simplify by dividing the top and the bottom by 15: 15/60 = 1/4.', '1/4 = 25/100 = 25%.', 'Check: 25% of 60 = 60 ÷ 4 = 15 ✓'),
+    Z('We need the percent of 40 that 26 is.', 'percent = part ÷ whole. The part is 26 and the whole is 40.', 'Write the fraction and simplify by 2: 26/40 = 13/20.', 'Make the bottom 100: 20 × 5 = 100, so (13 × 5)/(20 × 5) = 65/100.', '65/100 = 65%.', 'Check: 0.65 × 40 = 26 ✓'),
+    Z('We need 78% of 450.', 'part = percent × whole.', 'Change the percent to a decimal: 78% = 0.78.', 'Multiply: 0.78 × 450. Do it in parts: 0.70 × 450 = 315 and 0.08 × 450 = 36.', 'Add the parts: 315 + 36 = 351.', 'So 78% of 450 is 351. It makes sense: it is a bit more than three quarters of 450.'),
+    Z('We need 225% of 20.', '225% is more than 100%, so the answer will be more than 20.', 'Change the percent to a decimal: 225% = 2.25.', 'Multiply: 2.25 × 20. Do it in parts: 2 × 20 = 40 and 0.25 × 20 = 5.', 'Add the parts: 40 + 5 = 45.', 'So 225% of 20 is 45.'),
+    Z('She earns 8% of what she sells. Sales are $250,000. We need her commission.', 'commission = percent × sales, so we need 8% of 250,000.', 'Change the percent to a decimal: 8% = 0.08.', 'Find 1% first: 250,000 ÷ 100 = 2,500.', 'Then 8% is 8 times as much: 8 × 2,500 = 20,000.', 'So the commission is $20,000.'),
+    Z('36% of the paintings are portraits, and there are 18 portraits. We need the total number of paintings (the whole).', 'part = percent × whole, so 18 = 0.36 × whole.', 'To find the whole, divide the part by the percent: 18 ÷ 0.36.', 'Make it easier: multiply both numbers by 100. 1,800 ÷ 36 = 50.', 'So there are 50 paintings.', 'Check: 0.36 × 50 = 18 ✓'),
+    Z(`We need ${sup('t', 4)} in expanded form.`, 'The base is t and the exponent is 4.', 'The exponent tells us how many times the base is used as a factor.', 'Write t four times with multiplication signs: t · t · t · t.', 'Watch out: 4 · t would be t + t + t + t, which is adding, not a power.'),
+    Z(`We need ${sup('(1.7)', 5)} in expanded form.`, 'The base is 1.7 and the exponent is 5.', 'So 1.7 is used as a factor 5 times.', 'Write it out: 1.7 · 1.7 · 1.7 · 1.7 · 1.7.', 'Watch out: 1.7 · 5 multiplies by 5 only once.'),
+    Z('We need 12 · 12 · 12 · 12 · 12 · 12 as one power.', 'The number being multiplied is 12, so 12 is the base.', 'Count how many times 12 appears: 6 times. So the exponent is 6.', `Write the base with the exponent: ${sup(12, 6)}.`, `Watch out: ${sup(6, 12)} swaps the base and the exponent.`),
+    Z('We need 1/5 · 1/5 · 1/5 as one power.', 'The number being multiplied is 1/5, so 1/5 is the base.', 'It appears 3 times, so the exponent is 3.', `Put the fraction in parentheses so the exponent belongs to the whole fraction: ${sup('(1/5)', 3)}.`),
+    { ask: `We need the value of ${sup(8, 4)}.`, steps: [`${sup(8, 4)} = 8 × 8 × 8 × 8.`, 'Multiply in pairs: 8 × 8 = 64.', 'There are two pairs, so we need 64 × 64.', '64 × 64: 60 × 64 = 3,840 and 4 × 64 = 256. 3,840 + 256 = 4,096.', `So ${sup(8, 4)} = 4,096.`], v: { kind: 'pow', b: 8, e: 4 } },
+    Z(`We need the value of ${sup('(0.2)', 3)}.`, `${sup('(0.2)', 3)} = 0.2 × 0.2 × 0.2.`, 'Multiply the digits without the decimal points: 2 × 2 × 2 = 8.', 'Count the decimal places: each 0.2 has 1, so the answer needs 3 decimal places.', 'Write 8 with 3 decimal places: 0.008.', 'Check in steps: 0.2 × 0.2 = 0.04, and 0.04 × 0.2 = 0.008 ✓'),
+    Z('We need to simplify the fraction. Work out the top, then the bottom, then divide.', 'Top — parentheses first: 5 + 6 = 11. The top is now 18 − 49 ÷ 7 + 3(11).', 'Top — divide and multiply: 49 ÷ 7 = 7 and 3 × 11 = 33. The top is now 18 − 7 + 33.', 'Top — add and subtract from left to right: 18 − 7 = 11, then 11 + 33 = 44.', `Bottom: ${sup(2, 2)} = 2 × 2 = 4.`, 'Divide the top by the bottom: 44 ÷ 4 = 11.'),
+    Z(`We need to simplify 28 + 11 · ${sup(3, 2)} − 4(7 − 2).`, 'Follow the order: parentheses → exponents → multiply and divide → add and subtract.', 'Parentheses: 7 − 2 = 5.', `Exponents: ${sup(3, 2)} = 9. Now we have 28 + 11 · 9 − 4(5).`, 'Multiply: 11 · 9 = 99 and 4 × 5 = 20. Now we have 28 + 99 − 20.', 'Add and subtract from left to right: 28 + 99 = 127, then 127 − 20 = 107.'),
+    Z('We need to write "four to the third power" with an exponent and find its value.', 'The first number is the base: 4. "Third power" gives the exponent: 3.', `Write it: ${sup(4, 3)}.`, `${sup(4, 3)} = 4 × 4 × 4. First 4 × 4 = 16, then 16 × 4 = 64.`, `So ${sup(4, 3)} = 64. (${sup(3, 4)} would be "three to the fourth power".)`),
+    Z('We need to write "two-thirds to the second power" and find its value.', `The base is the fraction 2/3 and the exponent is 2: ${sup('(2/3)', 2)}.`, 'That means 2/3 × 2/3.', 'Multiply the tops: 2 × 2 = 4. Multiply the bottoms: 3 × 3 = 9.', `So ${sup('(2/3)', 2)} = 4/9.`, 'Watch out: both the top and the bottom are squared, so the bottom is 9, not 6 or 3.'),
+    Z('We need to write "the sum of 2 and 7, raised to the third power" and find its value.', '"The sum of 2 and 7" is 2 + 7. The whole sum is raised to the power, so it goes in parentheses.', `Write it: ${sup('(2 + 7)', 3)}.`, 'Parentheses first: 2 + 7 = 9.', `Then the exponent: ${sup(9, 3)} = 9 × 9 × 9. First 9 × 9 = 81, then 81 × 9 = 729.`, `So ${sup('(2 + 7)', 3)} = 729.`),
+    Z('We need an expression for "a number, z, added to 27".', '"Added to" means addition.', 'We start with 27 and add z to it.', 'Write it: 27 + z.', '27z would mean 27 times z, which is multiplication.'),
+    Z('We need an expression for "a number, y, multiplied by 60".', '"Multiplied by" means multiplication: y × 60.', 'In algebra we leave out the × sign and write the number first.', 'So y × 60 is written 60y.'),
+    Z('We need an expression for "a number, x, raised to the tenth power".', '"Raised to a power" means an exponent.', 'The number being raised is the base: x. "Tenth power" gives the exponent: 10.', `Write it: ${sup('x', 10)}.`, `Watch out: 10x means 10 times x, and ${sup(10, 'x')} swaps the base and the exponent.`),
+    Z(`We need the value of ${sup('b', 3)} − 5b when b = 4.`, `Replace every b with 4: ${sup(4, 3)} − 5(4).`, `Exponent first: ${sup(4, 3)} = 4 × 4 × 4 = 64.`, 'Multiply: 5 × 4 = 20.', 'Subtract: 64 − 20 = 44.'),
+    Z('We need the value of 8(x + 3) − 2x when x = 6.', 'Replace every x with 6: 8(6 + 3) − 2(6).', 'Parentheses first: 6 + 3 = 9.', 'Multiply: 8 × 9 = 72 and 2 × 6 = 12.', 'Subtract: 72 − 12 = 60.'),
+    Z('We need the value of the expression when w = 9.', `Replace every w with 9: 5(${sup(9, 2)}) + (9 + 3)/6.`, `Exponent: ${sup(9, 2)} = 81. Then 5 × 81 = 405.`, 'Top of the fraction: 9 + 3 = 12. Then 12 ÷ 6 = 2.', 'Add the two parts: 405 + 2 = 407.'),
+    Z(`We need the value of 6${sup('y', 2)} − 8y + 11 when y = 3.`, `Replace every y with 3: 6(${sup(3, 2)}) − 8(3) + 11.`, `Exponent first: ${sup(3, 2)} = 9.`, 'Multiply: 6 × 9 = 54 and 8 × 3 = 24.', 'Add and subtract from left to right: 54 − 24 = 30, then 30 + 11 = 41.'),
+    Z('We need to simplify 7x + 8x − 3x + 11 + 13, then check with x = 2.', 'Like terms have the same letter. The x-terms are 7x, 8x and −3x. The plain numbers are 11 and 13.', 'Combine the x-terms: 7 + 8 − 3 = 12, so they make 12x.', 'Combine the numbers: 11 + 13 = 24.', 'Simplified expression: 12x + 24.', 'Check with x = 2: 12(2) + 24 = 24 + 24 = 48. The original gives 14 + 16 − 6 + 11 + 13 = 48 ✓'),
+    Z(`We need to simplify 4${sup('x', 2)} + 8x + 2x + 17 − 4, then check with x = 2.`, `${sup('x', 2)}-terms, x-terms and plain numbers are three different kinds. Only the same kind can be joined.`, `There is only one ${sup('x', 2)}-term, so 4${sup('x', 2)} stays as it is.`, 'Combine the x-terms: 8x + 2x = 10x.', 'Combine the numbers: 17 − 4 = 13.', `Simplified expression: 4${sup('x', 2)} + 10x + 13.`, `Check with x = 2: 4(4) + 10(2) + 13 = 16 + 20 + 13 = 49 ✓`),
+    Z('We need to simplify (5x + 8) + 11 using the Associative Property.', 'The Associative Property lets us move the parentheses without changing the order.', 'Regroup so the two numbers are together: 5x + (8 + 11).', 'Add the numbers: 8 + 11 = 19.', 'So the answer is 5x + 19. (5x and 19 are not like terms, so we stop here.)'),
+    Z('We need to simplify (27 + x) + 3x using the Associative Property.', 'Regroup so the x-terms are together: 27 + (x + 3x).', 'x alone means 1x.', 'Add the x-terms: 1x + 3x = 4x.', 'So the answer is 27 + 4x.'),
+    Z('We need to simplify 10 · (6 · d) using the Associative Property.', 'Regroup so the two numbers are together: (10 · 6) · d.', 'Multiply the numbers: 10 × 6 = 60.', 'So the answer is 60d.'),
+    Z('We need to simplify 1/5 · (5/6 · 1/2 y) using the Associative Property.', 'Regroup so the fractions are together: (1/5 · 5/6 · 1/2) · y.', 'Multiply the first two: 1/5 × 5/6 = 5/30 = 1/6.', 'Multiply by the third: 1/6 × 1/2 = 1/12.', 'So the answer is (1/12)y.'),
+    Z('We need to simplify 12x + 9 + 21x using the Commutative Property.', 'The Commutative Property lets us change the order of the terms.', 'Swap 9 and 21x so the like terms are next to each other: 12x + 21x + 9.', 'Add the x-terms: 12x + 21x = 33x.', 'So the answer is 33x + 9.'),
+    Z('We need to simplify 1.5 · 8h · 10 using the Commutative Property.', 'Change the order so the easy pair is together: 1.5 · 10 · 8h.', 'Multiply 1.5 × 10 = 15.', 'Then 15 × 8 = 120, and the h stays.', 'So the answer is 120h.'),
+    Z('We need to simplify x + 5 + 8x using the Commutative Property.', 'Swap 5 and 8x so the like terms are next to each other: x + 8x + 5.', 'x alone means 1x.', 'Add the x-terms: 1x + 8x = 9x.', 'So the answer is 9x + 5.'),
+    Z('We need to simplify 75 · c · 3 using the Commutative Property.', 'Swap c and 3 so the numbers are next to each other: 75 · 3 · c.', 'Multiply the numbers: 75 × 3 = 225. (70 × 3 = 210 and 5 × 3 = 15.)', 'So the answer is 225c.'),
+    sGCF(24, 36), sGCF(35, 50), sLCM(14, 18), sLCM(6, 7)
+  ];
+  const attach = (exam, sols, name) => { if (exam.length !== sols.length) console.error('APA: solution count mismatch for ' + name, exam.length, sols.length); exam.forEach((q, i) => { q.sol = sols[i] || null; }); };
+  attach(g4exam, g4sol, 'Grade 4'); attach(g6exam, g6sol, 'Grade 6');
+
   window.APA_DATA = {
     4: { label: 'Grade 4', subjects: { math: { title: 'Mathematics', icon: '➗', examTitle: 'Second Midterm Revision', lessons: g4lessons, exam: g4exam } } },
     6: { label: 'Grade 6', subjects: { math: { title: 'Mathematics', icon: '📐', examTitle: 'First Term Revision', lessons: g6lessons, exam: g6exam } } }

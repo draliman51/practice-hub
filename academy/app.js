@@ -22,7 +22,7 @@
     } catch (e) { return null; }
   }
   function adopt(username, sp, pin) {
-    const loc = mem.profiles[username] || {}, p = { name: sp.name, username, email: sp.email, gender: sp.gender, age: sp.age, grade: sp.grade, pin, synced: true, voice: loc.voice || sp.voice || undefined, done: Object.assign({}, sp.done), attempts: (sp.attempts || []).slice() };
+    const loc = mem.profiles[username] || {}, p = { name: sp.name, username, email: sp.email, gender: sp.gender, age: sp.age, grade: sp.grade, pin, synced: true, voice: loc.voice || sp.voice || undefined, seen: loc.seen || undefined, done: Object.assign({}, sp.done), attempts: (sp.attempts || []).slice() };
     Object.keys(loc.done || {}).forEach(k => { if (!p.done[k] || loc.done[k].best > p.done[k].best) p.done[k] = loc.done[k]; });
     const ids = new Set(p.attempts.map(a => a.id)); (loc.attempts || []).forEach(a => { if (!ids.has(a.id)) p.attempts.push(a); });
     p.attempts.sort((a, b) => (a.date || 0) - (b.date || 0)); p.attempts = p.attempts.slice(-20);
@@ -124,12 +124,13 @@
   const accentVoices = acc => allVoices().filter(v => v.lang.replace('_', '-').toLowerCase() === acc.toLowerCase()).sort((a, b) => vq(b) - vq(a));
   function pickVoice(vp) { const list = accentVoices(vp.accent); return (vp.name && allVoices().find(v => v.name === vp.name)) || list[0] || allVoices().sort((a, b) => vq(b) - vq(a))[0] || null; }
 
-  let speaking = false, speakToken = 0;
+  let speaking = false, speakToken = 0, speakHash = '';
   function speak(text) {
     if (!('speechSynthesis' in window)) { toast('Audio is not supported on this browser.'); return; }
     if (speaking) { speakToken = 0; speechSynthesis.cancel(); speaking = false; syncSpeak(); return; }
-    const say = plain(text).replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus ').replace(/=/g, ' equals ').replace(/→/g, ', then ').replace(/\^(\w+)/g, ' to the power of $1 ').replace(/R(\d)/g, 'remainder $1').replace(/%/g, ' percent ').replace(/\//g, ' over ');
-    const vp = voicePrefs(), v = pickVoice(vp), parts = (say.match(/[^.!?]+[.!?]*/g) || [say]).map(x => x.trim()).filter(x => /[a-z0-9]/i.test(x));
+    speakHash = location.hash;
+    const say = plain(text).replace(/[✓✗◯]/g, ' ').replace(/…/g, '. ').replace(/</g, ' is less than ').replace(/>/g, ' is greater than ').replace(/·/g, ' times ').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/\bR(\d)/g, 'remainder $1').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus ').replace(/=/g, ' equals ').replace(/→/g, ', then ').replace(/\^(\w+)/g, ' to the power of $1 ').replace(/R(\d)/g, 'remainder $1').replace(/%/g, ' percent ').replace(/\//g, ' over ');
+    const vp = voicePrefs(), v = pickVoice(vp), parts = (say.replace(/\(\?\)/g, ' ').replace(/ \? /g, ' what ').match(/.+?(?:[.!?]+(?=\s|$)|$)/g) || [say]).map(x => x.trim()).filter(x => /[a-z0-9]/i.test(x));
     speechSynthesis.cancel(); speaking = true; syncSpeak();
     const token = speakToken = Date.now();
     setTimeout(() => {                                   // small gap after cancel(): avoids clipped / garbled starts
@@ -142,7 +143,7 @@
       });
     }, 120);
   }
-  function syncSpeak() { const t2 = $('[data-act="vtest"]'); if (t2) t2.innerHTML = speaking ? '⏹ Stop' : '▶ Test the voice'; const b = $('[data-act="listen"]'); if (b) { b.classList.toggle('on', speaking); b.innerHTML = speaking ? '⏹ Stop' : '🔊 Listen to the lesson'; } }
+  function syncSpeak() { const t2 = $('[data-act="vtest"]'); if (t2) t2.innerHTML = speaking ? '⏹ Stop' : '▶ Test the voice'; const b = $('[data-act="listen"]'); if (b) { b.classList.toggle('on', speaking); b.innerHTML = speaking ? '⏹ Stop' : b.dataset.sol != null ? '🔊 Listen to the solution' : '🔊 Listen to the lesson'; } }
   if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => { if (location.hash.indexOf('#/settings') === 0) render(true); }; }
   function toast(msg) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
 
@@ -245,9 +246,10 @@
   function vSubject() {
     const p = me(), c = course();
     return header() + `<main>${crumb([['Subjects', '#/subjects'], [c.title]])}<h1>${c.title}</h1><p class="lead">${esc(DATA[p.grade].label)} · ${esc(c.examTitle)}</p>
-      <div class="grid2 gates">
+      <div class="grid2 gates"><!-- learn → study the solved questions → exam -->
         <a class="card gate learn" href="#/lessons"><span class="gicon">📖</span><h2>Lessons &amp; Practice</h2><p>Learn each idea with pictures and audio, then practise with instant feedback.</p><span class="btn">Start learning</span></a>
-        <a class="card gate test" href="#/exam"><span class="gicon">📝</span><h2>Exam</h2><p>${c.exam.length} questions from your revision sheet. Get a full report with the answer key.</p><span class="btn alt">Take the exam</span></a>
+        <a class="card gate solve" href="#/solved"><span class="gicon">🧮</span><h2>Questions &amp; Solutions</h2><p>Every one of the ${c.exam.length} revision questions, solved step by step with audio.${seenCount(p) ? ` <b>${seenCount(p)} of ${c.exam.length} studied.</b>` : ''}</p><span class="btn">${seenCount(p) ? 'Continue studying' : 'Study the solutions'}</span></a>
+        <a class="card gate test" href="#/exam"><span class="gicon">📝</span><h2>Exam</h2><p>The same ${c.exam.length} questions as a test, with no help. Get a full report with the answer key.</p><span class="btn alt">Take the exam</span></a>
       </div></main>`;
   }
   function vLessons() {
@@ -262,6 +264,32 @@
       <div class="cta" style="margin-top:0"><button class="btn ghost" data-act="listen" data-id="${l.id}">🔊 Listen to the lesson</button><a class="btn ghost" href="#/settings" title="Voice settings">🎚 Voice</a></div>
       ${l.blocks.map(b => b.v ? viz(b.v) : b.tip ? `<div class="tip"><b>💡 Remember</b><p>${b.tip}</p></div>` : `<div class="card block"><h3>${b.h}</h3><p>${b.p}</p></div>`).join('')}
       <div class="cta center"><button class="btn big" data-act="practice" data-id="${l.id}">Practise now — 6 questions</button></div></main>`;
+  }
+
+  /* questions & solutions: every exam question with a detailed worked solution */
+  const seenList = p => (p.seen && p.seen[p.grade]) || [];
+  const seenCount = p => seenList(p).filter(Boolean).length;
+  const keyAns = q => q.t === 'inp' ? q.fields.map(fl => fl.a[0]) : q.a;
+  const qPlain = q => plain(q.q || `Compare ${q.l} and ${q.r}`);
+  function solHTML(q, short) {
+    const s = q.sol; if (!s) return `<p class="why">💡 ${q.ex}</p>`;
+    return `<div class="sol">${short ? '' : `<div class="ask"><b>🔎 What is the question asking?</b><p>${s.ask}</p></div>`}${short ? '' : '<b class="solh">🪜 Step-by-step solution</b>'}<ol class="steps">${s.steps.map(x => `<li>${x}</li>`).join('')}</ol>${s.v ? viz(s.v) : ''}${short ? '' : `<p class="ans">✅ Answer: <strong>${correctHTML(q)}</strong></p>`}</div>`;
+  }
+  function vSolved(n) {
+    const p = me(), c = course(), qs = c.exam, N = qs.length, seen = seenList(p);
+    let i = parseInt(n, 10); if (!(i >= 1 && i <= N)) { const firstNew = qs.findIndex((_, k) => !seen[k]); i = (firstNew < 0 ? 0 : firstNew) + 1; }
+    const q = qs[i - 1], l = c.lessons.find(x => x.id === q.k), tip = l && (l.blocks.find(b => b.tip) || {}).tip;
+    if (!seen[i - 1]) { p.seen = p.seen || {}; (p.seen[p.grade] = p.seen[p.grade] || [])[i - 1] = 1; save(); }
+    const count = seenCount(p);
+    return header() + `<main class="read">${crumb([['Subjects', '#/subjects'], [c.title, '#/math'], ['Questions & Solutions']])}
+      <div class="ehead"><b>Questions &amp; Solutions</b><span>${count} of ${N} studied</span></div><div class="prog"><i style="width:${count / N * 100}%"></i></div>
+      <div class="card qcard"><p class="qno">Question ${i} <span>of ${N}</span>${l ? `<a class="topic" href="#/lesson/${l.id}">${l.icon} ${l.title}</a>` : ''}</p>${qBody(q, keyAns(q), true)}</div>
+      <div class="cta" style="margin-top:12px"><button class="btn ghost" data-act="listen" data-sol="${i - 1}">🔊 Listen to the solution</button><a class="btn ghost" href="#/settings" title="Voice settings">🎚 Voice</a></div>
+      <div class="card solcard">${solHTML(q)}</div>
+      ${tip ? `<div class="tip"><b>💡 Remember</b><p>${tip}</p></div>` : ''}
+      <div class="enav"><a class="btn ghost ${i === 1 ? 'off' : ''}" href="#/solved/${Math.max(1, i - 1)}">‹ Back</a>${i < N ? `<a class="btn" href="#/solved/${i + 1}">Next question ›</a>` : `<a class="btn alt" href="#/exam">Now take the exam 📝</a>`}</div>
+      <details class="map"><summary>All questions</summary><div class="dots">${qs.map((x, k) => `<a class="${k === i - 1 ? 'cur' : ''} ${seenList(p)[k] ? 'ans' : ''}" href="#/solved/${k + 1}">${k + 1}</a>`).join('')}</div>
+      <a class="btn alt" href="#/exam">Take the exam 📝</a></details></main>`;
   }
 
   function vSettings() {
@@ -330,8 +358,8 @@
     const p = me(), c = course();
     if (!run || run.mode !== 'exam' || run.grade !== p.grade) {
       return header() + `<main class="read center">${crumb([['Subjects', '#/subjects'], [c.title, '#/math'], ['Exam']])}<div class="card result"><span class="gicon">📝</span><h1>${esc(c.examTitle)}</h1><p class="lead">${esc(DATA[p.grade].label)} · ${c.title} · ${c.exam.length} questions</p>
-        <ul class="rules"><li>Take your time — there is no timer to beat.</li><li>You can go back and change any answer.</li><li>When you finish, you get a report that explains every mistake.</li></ul>
-        <div class="cta"><button class="btn big" data-act="estart">Start the exam</button></div></div></main>`;
+        <ul class="rules"><li>These are the same questions you studied in <b>Questions &amp; Solutions</b> — now without help.</li><li>Take your time — there is no timer to beat.</li><li>You can go back and change any answer.</li><li>When you finish, you get a report that explains every mistake step by step.</li></ul>
+        <div class="cta"><button class="btn big" data-act="estart">Start the exam</button><a class="btn ghost" href="#/solved">🧮 Study the solutions first</a></div></div></main>`;
     }
     const q = run.qs[run.i], ans = run.answers[run.i], n = run.qs.length, count = run.qs.filter((x, i) => answered(x, run.answers[i])).length;
     return header() + `<main class="read"><div class="ehead"><b>${esc(c.examTitle)}</b><span>${count} of ${n} answered</span></div>
@@ -355,7 +383,7 @@
     const topics = c.lessons.map(l => { const idx = qs.map((q, i) => q.k === l.id ? i : -1).filter(i => i >= 0); return { l, n: idx.length, ok: idx.filter(i => isRight(qs[i], at.answers[i])).length }; }).filter(x => x.n);
     const wrong = qs.map((q, i) => i).filter(i => !isRight(qs[i], at.answers[i]));
     const msg = pc >= 90 ? 'Outstanding! You are standing on the peak! 🏔️' : pc >= 75 ? 'Great work! Just a few steps from the top.' : pc >= 50 ? 'Good effort! Review the lessons below and try again.' : 'Every climber starts somewhere. Study the lessons below and you will go higher!';
-    const item = (i, showGiven) => { const q = qs[i], ok = isRight(q, at.answers[i]); return `<div class="rev ${ok ? 'ok' : 'no'}"><p class="qno">${ok ? '✓' : '✗'} Question ${i + 1}</p><div class="qtext">${q.q || `Compare: ${esc(q.l)} ◯ ${esc(q.r)}`}</div>${viz(q.v)}${showGiven ? `<p>Your answer: <span class="given">${givenHTML(q, at.answers[i])}</span></p>` : ''}<p>Correct answer: <strong>${correctHTML(q)}</strong></p><p class="why">💡 ${q.ex}</p></div>`; };
+    const item = (i, showGiven) => { const q = qs[i], ok = isRight(q, at.answers[i]); return `<div class="rev ${ok ? 'ok' : 'no'}"><p class="qno">${ok ? '✓' : '✗'} Question ${i + 1}</p><div class="qtext">${q.q || `Compare: ${esc(q.l)} ◯ ${esc(q.r)}`}</div>${viz(q.v)}${showGiven ? `<p>Your answer: <span class="given">${givenHTML(q, at.answers[i])}</span></p>` : ''}<p>Correct answer: <strong>${correctHTML(q)}</strong></p><p class="why">💡 ${q.ex}</p>${q.sol ? `<details class="more" ${ok ? '' : 'open'}><summary>Step-by-step solution</summary>${solHTML(q, true)}</details>` : ''}</div>`; };
     return header(!!prof) + `<main class="read report">${prof ? crumb([[L('مسؤول النظام', 'System admin'), '#/admin'], [esc(p.name)]]) : crumb([['Subjects', '#/subjects'], ['My reports', '#/reports'], ['Exam report']])}
       <div class="card result"><div class="ring" style="--p:${pc}"><b>${pc}%</b></div><h1>${at.score} / ${at.total}</h1><p class="lead">${msg}</p>
         <p class="muted">${esc(p.name)} · ${esc(DATA[at.grade].label)} · ${c.title} — ${esc(c.examTitle)}<br>${new Date(at.date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · ${Math.max(1, Math.round(at.secs / 60))} min</p>
@@ -440,9 +468,9 @@
     const pub = pubRoutes.includes(route), d = document.documentElement;
     d.lang = pub ? mem.lang : 'en'; d.dir = pub && mem.lang === 'ar' ? 'rtl' : 'ltr';
     d.dataset.theme = mem.theme; d.dataset.kid = p && !pub ? p.gender : ''; d.dataset.age = p && !pub ? (p.grade === 4 ? 'young' : 'older') : '';
-    if (route !== 'lesson' && route !== 'settings' && speaking) { speechSynthesis.cancel(); speaking = false; }
+    if (speaking && location.hash !== speakHash) { speakToken = 0; speechSynthesis.cancel(); speaking = false; }
     if (route !== 'auth') authErr = ''; if (route !== 'admin') { adm.msg = ''; adm.err = ''; }
-    const V = { '': vHome, grades: vGrades, auth: () => vAuth(h[1], h[2]), subjects: vSubjects, math: vSubject, lessons: vLessons, lesson: () => vLesson(h[1]), practice: vPractice, exam: vExam, report: () => vReport(h[1]), reports: vReports, settings: vSettings, admin: () => h[1] === 'report' && adm.users ? vReport(h[3], adm.users.find(u => u.username === h[2]) || {}) : vAdmin() };
+    const V = { '': vHome, grades: vGrades, auth: () => vAuth(h[1], h[2]), subjects: vSubjects, math: vSubject, lessons: vLessons, lesson: () => vLesson(h[1]), solved: () => vSolved(h[1]), practice: vPractice, exam: vExam, report: () => vReport(h[1]), reports: vReports, settings: vSettings, admin: () => h[1] === 'report' && adm.users ? vReport(h[3], adm.users.find(u => u.username === h[2]) || {}) : vAdmin() };
     const y = window.scrollY; app.innerHTML = (V[route] || vHome)(); if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
     const first = $('.qcard input:not([disabled])'); if (first && !keepScroll && window.innerWidth > 700) first.focus();
   }
@@ -454,6 +482,7 @@
     else if (a === 'lang') { mem.lang = mem.lang === 'ar' ? 'en' : 'ar'; save(); render(true); }
     else if (a === 'out') { if (confirm('Sign out?')) { mem.current = null; run = null; save(); location.hash = '#/'; } }
     else if (a === 'switch') { p.grade = p.grade === 4 ? 6 : 4; run = null; save(); pushSoon(true); render(); }
+    else if (a === 'listen' && b.dataset.sol != null) { const q = course().exam[+b.dataset.sol], s = q.sol; speak(['Question ' + (+b.dataset.sol + 1), qPlain(q), s.ask].concat(s.steps, ['The answer is ' + plain(correctHTML(q))]).map(x => plain(x).replace(/[.:]\s*$/, '')).join('. ') + '.'); }
     else if (a === 'listen') { const l = course().lessons.find(x => x.id === b.dataset.id); speak([l.title, l.intro].concat(l.blocks.map(x => x.v ? '' : x.tip ? 'Remember: ' + x.tip : x.h + '. ' + x.p)).join('. ')); }
     else if (a === 'practice') startPractice(b.dataset.id), render();
     else if (a === 'print') window.print();
