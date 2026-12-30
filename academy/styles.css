@@ -148,3 +148,11 @@ select{font:inherit;font-weight:700;color:var(--ink);background:var(--bg);border
 .dots a.ans{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--surface))}.dots a.cur{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .rev details.more{margin-top:8px}.rev details.more summary{cursor:pointer;font-weight:700;color:var(--accent);padding:4px 0}.rev details.more .steps li{font-size:1rem}
 @media print{.rev details.more:not([open]){display:none}}
+b.fr{display:inline;vertical-align:baseline;text-align:inherit;font-weight:700;color:var(--accent);cursor:pointer;border-bottom:2px dotted color-mix(in srgb,var(--accent) 45%,transparent)}b.fr:hover{background:var(--soft)}.opt b.fr,.rev strong b.fr{border:0;color:inherit}
+.opt span b.fr{display:inline;width:auto;height:auto;background:none;border:0;font-family:inherit}
+.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;text-align:center}.pics figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 6px}
+.pics .pic{display:block;font-size:2.6rem;line-height:1.15}.pics .pic svg{vertical-align:-.12em}.pics figcaption{font-size:1rem;margin-top:4px}.pics figcaption small{display:block;margin-top:2px}
+.pics.big{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.pics.big figure{background:var(--soft);border:0;padding:8px 14px}.pics.big .pic{font-size:3.6rem}
+.passage{text-align:start;background:color-mix(in srgb,var(--gold) 12%,var(--surface));border:1px solid var(--gold);border-radius:16px;padding:14px 16px;line-height:1.9;font-size:1.08rem}.passage h4{margin:0 0 6px;font-family:var(--head);font-size:1.15rem}.passage p{margin:0}.passage b.fr{color:var(--ink);font-weight:600;border-bottom-color:transparent}
+.bank{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--soft);font-weight:700;line-height:1.8}
+.fields.wide .fld{width:100%}.fields.wide .fld input{width:100%;text-align:start;font-size:1.05rem}.fld.tiny{gap:2px;font-size:1.6rem;letter-spacing:.08em}.fld.tiny input{width:74px;font-size:1.5rem;text-transform:uppercase}

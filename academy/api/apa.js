@@ -51,7 +51,7 @@ function cleanProfile(p) {
 function mergeProgress(rec, done, attempts) {
   rec.done = rec.done || {}; rec.attempts = rec.attempts || [];
   if (done && typeof done === 'object') for (const k of Object.keys(done).slice(0, 80)) { const a = rec.done[k], b = done[k]; if (b && typeof b.best === 'number' && (!a || b.best > a.best || (b.date || 0) > (a.date || 0))) rec.done[k] = { best: Math.max(b.best, a ? a.best : 0), total: b.total, last: b.last, date: b.date }; }
-  if (Array.isArray(attempts)) { const ids = new Set(rec.attempts.map(x => x.id)); for (const a of attempts.slice(-20)) if (a && a.id && !ids.has(a.id)) rec.attempts.push({ id: String(a.id).slice(0, 30), date: a.date, grade: a.grade, score: a.score, total: a.total, secs: a.secs, answers: Array.isArray(a.answers) ? a.answers.slice(0, 120) : [] }); rec.attempts.sort((x, y) => (x.date || 0) - (y.date || 0)); rec.attempts = rec.attempts.slice(-20); }
+  if (Array.isArray(attempts)) { const ids = new Set(rec.attempts.map(x => x.id)); for (const a of attempts.slice(-20)) if (a && a.id && !ids.has(a.id)) rec.attempts.push({ id: String(a.id).slice(0, 30), date: a.date, grade: a.grade, subj: a.subj === 'french' ? 'french' : undefined, score: a.score, total: a.total, secs: a.secs, answers: Array.isArray(a.answers) ? a.answers.slice(0, 120) : [] }); rec.attempts.sort((x, y) => (x.date || 0) - (y.date || 0)); rec.attempts = rec.attempts.slice(-20); }
 }
 function applySeed(rec) { const p = RESETS[rec.username]; if (p && !rec.seedReset) { rec.pinHash = pinHash(rec.username, p); rec.seedReset = Date.now(); rec.fails = 0; rec.lockUntil = 0; return true; } return false; }
 async function adminOk(key) {

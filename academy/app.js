@@ -5,6 +5,7 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $('#app');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const plainFr = h => String(h).replace(/<b class="fr">(.*?)<\/b>/g, '⟦$1⟧').replace(/<small>.*?<\/small>/g, ' ').replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<br\s*\/?>/g, '. ').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const plain = h => String(h).replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const pickOne = a => a[Math.floor(Math.random() * a.length)];
 
@@ -50,7 +51,7 @@
       name: 'أكاديمية قمم عسير', tag: 'نصعد بالعلم… قمةً قمة', sub: 'منصة تعليمية للمنهج الأمريكي للمرحلة الابتدائية: شرح مبسّط بالصوت والصورة، تمارين فورية، واختبارات بتقارير واضحة.',
       start: 'ابدأ الآن', signin: 'تسجيل الدخول', how: 'كيف تعمل المنصة؟',
       s1: 'اختر صفّك', s1d: 'الصف الرابع أو السادس.', s2: 'تعلّم وتمرّن', s2d: 'دروس قصيرة مع شرح صوتي وتمارين تُصحَّح فوراً.', s3: 'اختبر نفسك', s3d: 'اختبار شامل ينتهي بتقرير ومفتاح إجابات.',
-      grades: 'الصفوف المتاحة', g4: 'الصف الرابع', g6: 'الصف السادس', math: 'الرياضيات', lessons: 'دروس', questions: 'سؤال اختبار',
+      grades: 'الصفوف المتاحة', g4: 'الصف الرابع', g6: 'الصف السادس', math: 'الرياضيات', french: 'اللغة الفرنسية', lessons: 'دروس', questions: 'سؤال اختبار',
       about: 'من نحن', aboutText: 'علي بن منصور، والدٌ لطفلين، شغوفٌ بالتقنية.', contact: 'للتواصل', chooseGrade: 'اختر الصف', chooseGradeSub: 'اختر صفّك الدراسي لنجهّز لك مقرراتك.',
       back: 'رجوع', signup: 'حساب جديد', haveAcc: 'لدي حساب', childName: 'اسم الطالب/ـة', username: 'اسم المستخدم', usernameHint: 'أحرف إنجليزية وأرقام، 3 خانات على الأقل', email: 'بريد وليّ الأمر', iam: 'أنا', boy: 'ولد', girl: 'بنت', age: 'العمر', grade: 'الصف',
       create: 'أنشئ حسابي', enter: 'دخول', deviceNote: 'يُحفظ حسابك وتقدّمك في المنصة، فتدخل من أي جهاز باسم المستخدم والباسكود. يمكن تسجيل أكثر من طفل بالبريد نفسه بأسماء مستخدمين مختلفة.',
@@ -61,7 +62,7 @@
       name: 'Asir Peaks Academy', tag: 'Climbing to the top, one peak at a time', sub: 'A learning platform for the American elementary curriculum: simple lessons with audio and pictures, instant practice, and exams with clear reports.',
       start: 'Get started', signin: 'Sign in', how: 'How it works',
       s1: 'Choose your grade', s1d: 'Grade 4 or Grade 6.', s2: 'Learn & practice', s2d: 'Short lessons with audio and instantly checked exercises.', s3: 'Test yourself', s3d: 'A full exam that ends with a report and answer key.',
-      grades: 'Available grades', g4: 'Grade 4', g6: 'Grade 6', math: 'Mathematics', lessons: 'lessons', questions: 'exam questions',
+      grades: 'Available grades', g4: 'Grade 4', g6: 'Grade 6', math: 'Mathematics', french: 'French', lessons: 'lessons', questions: 'exam questions',
       about: 'About us', aboutText: 'Ali bin Mansour — a father of two with a passion for technology.', contact: 'Contact', chooseGrade: 'Choose your grade', chooseGradeSub: 'Pick your grade and we will get your subjects ready.',
       back: 'Back', signup: 'New account', haveAcc: 'I have an account', childName: "Student's name", username: 'Username', usernameHint: 'English letters and numbers, at least 3', email: "Parent's email", iam: 'I am a', boy: 'Boy', girl: 'Girl', age: 'Age', grade: 'Grade',
       create: 'Create my account', enter: 'Sign in', deviceNote: 'Your account and progress are saved on the platform, so you can sign in from any device with your username and passcode. Several children can share one email with different usernames.',
@@ -80,7 +81,8 @@
       .replace(/[⁰¹²³⁴-⁹]/g, c => '^' + SUPS[c]).replace(/(\d)\s+(\d)/g, '$1_$2')
       .replace(/[\s$%,]/g, '').replace(/[×·]/g, '*').replace(/−/g, '-').replace(/\.$/, '');
   }
-  function same(a, b) { a = norm(a); b = norm(b); if (a === '' || b === '') return false; if (a === b) return true; const x = Number(a), y = Number(b); return isFinite(x) && isFinite(y) && Math.abs(x - y) < 1e-9; }
+  const loose = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`´]/g, "'").replace(/œ/g, 'oe').replace(/[-‐–!?]/g, '');
+  function same(a, b) { a = norm(a); b = norm(b); if (a === '' || b === '') return false; if (a === b) return true; if (/[a-z]{2}/.test(b) && !/\d/.test(b) && loose(a) === loose(b)) return true; const x = Number(a), y = Number(b); return isFinite(x) && isFinite(y) && Math.abs(x - y) < 1e-9; }
   function isRight(q, ans) {
     if (ans == null) return false;
     if (q.t === 'mcq') return ans === q.a;
@@ -102,6 +104,14 @@
   }
 
   /* ── visuals ── */
+  const SV = (inner) => `<svg viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">${inner}</svg>`;
+  const SVGS = {
+    skirt: SV('<rect x="20" y="10" width="24" height="7" rx="2" fill="#7A3E8E"/><path d="M20 17h24l12 36H8z" fill="#B865C9"/><path d="M26 17l-5 36M38 17l5 36M32 17v36" stroke="#7A3E8E" stroke-width="2" fill="none"/>'),
+    eraser: SV('<g transform="rotate(-25 32 32)"><rect x="8" y="22" width="48" height="22" rx="4" fill="#F4A6B8"/><rect x="8" y="22" width="18" height="22" rx="4" fill="#5B8DD6"/><rect x="22" y="22" width="6" height="22" fill="#fff"/></g>'),
+    case: SV('<rect x="5" y="20" width="54" height="26" rx="12" fill="#2E8B6B"/><path d="M11 33h42" stroke="#F3ECDD" stroke-width="3" stroke-dasharray="3 3"/><circle cx="53" cy="33" r="4" fill="#D19A35"/>'),
+    table: SV('<rect x="6" y="20" width="52" height="8" rx="2" fill="#B5793C"/><rect x="11" y="28" width="6" height="28" fill="#8C5A28"/><rect x="47" y="28" width="6" height="28" fill="#8C5A28"/>'),
+    bottle: SV('<rect x="27" y="4" width="10" height="7" rx="2" fill="#2E6B9E"/><path d="M26 12h12v6c6 4 7 8 7 14v24a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4V32c0-6 1-10 7-14z" fill="#8FD0F0"/><rect x="19" y="34" width="26" height="12" fill="#fff" opacity=".85"/>')
+  };
   function viz(v) {
     if (!v) return '';
     if (v.kind === 'area') return `<div class="viz"><table class="area"><tr><td class="hd"></td>${v.cols.map(c => `<td class="hd">${esc(typeof c === 'number' ? c.toLocaleString('en-US') : c)}</td>`).join('')}</tr>${v.rows.map((r, i) => `<tr><td class="hd">${esc(r)}</td>${v.cells[i].map(c => `<td class="${c === '?' ? 'miss' : ''}">${esc(typeof c === 'number' ? c.toLocaleString('en-US') : c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
@@ -110,6 +120,8 @@
     if (v.kind === 'pct') return `<div class="viz"><div class="pct"><i style="width:${v.p}%"></i><b>${v.label || v.p + '%'}</b></div><small>0% &nbsp;—&nbsp; 100%</small></div>`;
     if (v.kind === 'pow') return `<div class="viz"><div class="pow">${Array(v.e).fill(`<i>${v.b}</i>`).join('<u>×</u>')}</div><small>${v.b} is multiplied ${v.e} times</small></div>`;
     if (v.kind === 'frac') return `<div class="viz"><div class="expr"><span class="fr"><i>${v.top}</i><i>${v.bot}</i></span></div></div>`;
+    if (v.kind === 'pics') return `<div class="viz"><div class="pics ${v.big ? 'big' : ''}">${v.items.map(it => `<figure><span class="pic">${it.p.indexOf('svg:') === 0 ? SVGS[it.p.slice(4)] || '' : it.p}</span>${it.fr ? `<figcaption><b class="fr">${it.fr}</b>${it.en ? `<small>${it.en}</small>` : ''}</figcaption>` : ''}</figure>`).join('')}</div></div>`;
+    if (v.kind === 'text') return `<div class="viz"><div class="passage"><h4><b class="fr">${v.title}</b></h4><p>${v.html.split(/(?<=[.!?])\s+/).map(x => `<b class="fr">${x}</b>`).join(' ')}</p></div></div>`;
     if (v.kind === 'expr') return `<div class="viz"><div class="expr">${v.html}</div></div>`;
     return '';
   }
@@ -124,19 +136,27 @@
   const accentVoices = acc => allVoices().filter(v => v.lang.replace('_', '-').toLowerCase() === acc.toLowerCase()).sort((a, b) => vq(b) - vq(a));
   function pickVoice(vp) { const list = accentVoices(vp.accent); return (vp.name && allVoices().find(v => v.name === vp.name)) || list[0] || allVoices().sort((a, b) => vq(b) - vq(a))[0] || null; }
 
+  const frVoice = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter(x => /^fr/i.test(x.lang) && !NOVELTY.test(x.name)).sort((a, b) => (vq(b) + (/fr[-_]FR/i.test(b.lang) ? 3 : 0) + (/thomas|amélie|amelie|audrey|aurélie|marie|denise|henri|google/i.test(b.name) ? 2 : 0)) - (vq(a) + (/fr[-_]FR/i.test(a.lang) ? 3 : 0) + (/thomas|amélie|amelie|audrey|aurélie|marie|denise|henri|google/i.test(a.name) ? 2 : 0)))[0] || null;
   let speaking = false, speakToken = 0, speakHash = '';
   function speak(text) {
     if (!('speechSynthesis' in window)) { toast('Audio is not supported on this browser.'); return; }
     if (speaking) { speakToken = 0; speechSynthesis.cancel(); speaking = false; syncSpeak(); return; }
     speakHash = location.hash;
-    const say = plain(text).replace(/[✓✗◯]/g, ' ').replace(/…/g, '. ').replace(/</g, ' is less than ').replace(/>/g, ' is greater than ').replace(/·/g, ' times ').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/\bR(\d)/g, 'remainder $1').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus ').replace(/=/g, ' equals ').replace(/→/g, ', then ').replace(/\^(\w+)/g, ' to the power of $1 ').replace(/R(\d)/g, 'remainder $1').replace(/%/g, ' percent ').replace(/\//g, ' over ');
-    const vp = voicePrefs(), v = pickVoice(vp), parts = (say.replace(/\(\?\)/g, ' ').replace(/ \? /g, ' what ').match(/.+?(?:[.!?]+(?=\s|$)|$)/g) || [say]).map(x => x.trim()).filter(x => /[a-z0-9]/i.test(x));
+    const EN = x => x.replace(/[✓✗◯•]/g, ' ').replace(/…/g, '. ').replace(/</g, ' is less than ').replace(/>/g, ' is greater than ').replace(/·/g, ' times ').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/\bR(\d)/g, 'remainder $1').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus ').replace(/=/g, ' equals ').replace(/→/g, ', then ').replace(/\^(\w+)/g, ' to the power of $1 ').replace(/R(\d)/g, 'remainder $1').replace(/%/g, ' percent ').replace(/\//g, ' over ');
+    const vp = voicePrefs(), v = pickVoice(vp), fv = frVoice(), parts = [];
+    plainFr(text).split(/(⟦[^⟧]*⟧)/).forEach(seg => {
+      if (seg.charAt(0) === '⟦') { const f = seg.slice(1, -1).replace(/…+/g, ' ').replace(/_+/g, ' ').trim(); if (/[a-zà-ÿ0-9]/i.test(f)) parts.push({ t: f, fr: 1 }); return; }
+      (EN(seg).replace(/\(\?\)/g, ' ').replace(/ \? /g, ' what ').match(/.+?(?:[.!?]+(?=\s|$)|$)/g) || []).map(x => x.trim()).filter(x => /[a-z0-9]/i.test(x)).forEach(x => parts.push({ t: x }));
+    });
+    if (!parts.length) return;
     speechSynthesis.cancel(); speaking = true; syncSpeak();
     const token = speakToken = Date.now();
     setTimeout(() => {                                   // small gap after cancel(): avoids clipped / garbled starts
       if (token !== speakToken) return;
       parts.forEach((txt, k) => {
-        const u = new SpeechSynthesisUtterance(txt); u.lang = v ? v.lang : vp.accent; u.rate = RATES[vp.rate] || 1; u.pitch = 1; u.volume = 1; if (v) u.voice = v;
+        const u = new SpeechSynthesisUtterance(txt.t);
+        if (txt.fr) { u.lang = fv ? fv.lang : 'fr-FR'; if (fv) u.voice = fv; u.rate = (RATES[vp.rate] || 1) * 0.9; } else { u.lang = v ? v.lang : vp.accent; if (v) u.voice = v; u.rate = RATES[vp.rate] || 1; }
+        u.pitch = 1; u.volume = 1;
         if (k === parts.length - 1) u.onend = () => { if (token === speakToken) { speaking = false; syncSpeak(); } };
         u.onerror = () => { if (token === speakToken) { speaking = false; syncSpeak(); } };
         speechSynthesis.speak(u);
@@ -149,7 +169,10 @@
 
   /* ── state for running practice / exam ── */
   let run = null, authTab = 'up', authErr = '';
-  const course = () => { const p = me(); return p ? DATA[p.grade].subjects.math : null; };
+  const subjOf = (g, id) => DATA[g].subjects[id] || DATA[g].subjects.math;
+  const course = () => { const p = me(); return p ? subjOf(p.grade, p.subj) : null; };
+  const subjId = () => { const p = me(); return p && DATA[p.grade].subjects[p.subj] ? p.subj : 'math'; };
+  const allLessons = g => Object.keys(DATA[g].subjects).reduce((a, k) => a.concat(DATA[g].subjects[k].lessons), []);
 
   /* ── layout ── */
   function header(pub) {
@@ -165,7 +188,7 @@
 
   /* ── public pages ── */
   function vHome() {
-    const p = me(), cnt = g => DATA[g].subjects.math;
+    const p = me(), cnt = g => ({ lessons: allLessons(g), exam: Object.keys(DATA[g].subjects).reduce((a, k) => a.concat(DATA[g].subjects[k].exam), []) });
     return header(true) + `<main class="pub">
       <section class="hero"><div class="hero-art"><img src="logo.webp" alt="${esc(t('name'))}"></div>
         <div class="hero-txt"><p class="eyebrow">${esc(t('tag'))}</p><h1>${esc(t('name'))}</h1><p class="lead">${esc(t('sub'))}</p>
@@ -176,14 +199,14 @@
         <div class="card step"><b>1</b><h3>${esc(t('s1'))}</h3><p>${esc(t('s1d'))}</p></div>
         <div class="card step"><b>2</b><h3>${esc(t('s2'))}</h3><p>${esc(t('s2d'))}</p></div>
         <div class="card step"><b>3</b><h3>${esc(t('s3'))}</h3><p>${esc(t('s3d'))}</p></div></div></section>
-      <section><h2>${esc(t('grades'))}</h2><div class="grid2">${[4, 6].map(g => `<a class="card grade" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${cnt(g).lessons.length} ${esc(t('lessons'))} · ${cnt(g).exam.length} ${esc(t('questions'))}</p></div></a>`).join('')}</div></section>
+      <section><h2>${esc(t('grades'))}</h2><div class="grid2">${[4, 6].map(g => `<a class="card grade" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${esc(t('french'))} · ${cnt(g).lessons.length} ${esc(t('lessons'))} · ${cnt(g).exam.length} ${esc(t('questions'))}</p></div></a>`).join('')}</div></section>
       <section class="about" id="about"><div class="card"><h2>${esc(t('about'))}</h2><p class="lead">${esc(t('aboutText'))}</p></div>
         <div class="card"><h2>${esc(t('contact'))}</h2><p><a class="mail" href="mailto:${CONTACT}" dir="ltr">✉️ ${CONTACT}</a></p></div></section>
       <footer>© ${new Date().getFullYear()} ${esc(t('rights'))} · <a href="#/admin">${esc(t('admin'))}</a></footer></main>`;
   }
   function vGrades() {
     return header(true) + `<main class="pub narrow"><a class="backlink" href="#/">‹ ${esc(t('back'))}</a><h1>${esc(t('chooseGrade'))}</h1><p class="lead">${esc(t('chooseGradeSub'))}</p>
-      <div class="grid2">${[4, 6].map(g => `<a class="card grade tall" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))}</p></div></a>`).join('')}</div></main>`;
+      <div class="grid2">${[4, 6].map(g => `<a class="card grade tall" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${esc(t('french'))}</p></div></a>`).join('')}</div></main>`;
   }
   function vAuth(tab, g) {
     authTab = tab === 'in' ? 'in' : 'up'; g = g === '6' ? 6 : g === '4' ? 4 : 0;
@@ -236,12 +259,11 @@
 
   /* ── student pages (English) ── */
   function vSubjects() {
-    const p = me(), c = course(), done = c.lessons.filter(l => p.done[p.grade + ':' + l.id]).length, last = p.attempts.filter(a => a.grade === p.grade).slice(-1)[0];
+    const p = me(), S = DATA[p.grade].subjects;
     return header() + `<main><div class="hello"><div><p class="eyebrow">${esc(DATA[p.grade].label)} <button class="link" data-act="switch">switch grade</button></p><h1>Hi ${esc(p.name.split(' ')[0])}! ${p.gender === 'girl' ? '👧' : '👦'}</h1><p class="lead">Pick a subject and let’s climb today’s peak. 🏔️</p></div></div>
-      <h2>Your subjects</h2>
-      <a class="card subject" href="#/math"><span class="sicon">${c.icon}</span><div class="grow"><h3>${c.title}</h3><p>${c.lessons.length} lessons · ${c.exam.length} exam questions</p>
-        <div class="meter"><i style="width:${Math.round(done / c.lessons.length * 100)}%"></i></div><small>${done} of ${c.lessons.length} lessons finished${last ? ` · last exam ${last.score}/${last.total}` : ''}</small></div><span class="go">›</span></a>
-      <p class="muted center">More subjects will appear here when they are added.</p></main>`;
+      <h2>Your subjects</h2><div class="list">
+      ${Object.keys(S).map(id => { const c = S[id], done = c.lessons.filter(l => p.done[p.grade + ':' + l.id]).length, last = p.attempts.filter(a => a.grade === p.grade && (a.subj || 'math') === id).slice(-1)[0]; return `<a class="card subject" href="#/subject/${id}"><span class="sicon">${c.icon}</span><div class="grow"><h3>${c.title}</h3><p>${c.lessons.length} lessons · ${c.exam.length} exam questions</p>
+        <div class="meter"><i style="width:${Math.round(done / c.lessons.length * 100)}%"></i></div><small>${done} of ${c.lessons.length} lessons finished${last ? ` · last exam ${last.score}/${last.total}` : ''}</small></div><span class="go">›</span></a>`; }).join('')}</div></main>`;
   }
   function vSubject() {
     const p = me(), c = course();
@@ -254,12 +276,12 @@
   }
   function vLessons() {
     const p = me(), c = course();
-    return header() + `<main>${crumb([['Subjects', '#/subjects'], [c.title, '#/math'], ['Lessons']])}<h1>Lessons &amp; Practice</h1>
+    return header() + `<main>${crumb([['Subjects', '#/subjects'], [c.title, '#/subject'], ['Lessons']])}<h1>Lessons &amp; Practice</h1>
       <div class="list">${c.lessons.map((l, i) => { const d = p.done[p.grade + ':' + l.id]; return `<a class="card lesson" href="#/lesson/${l.id}"><span class="licon">${l.icon}</span><div class="grow"><small>Lesson ${i + 1}</small><h3>${l.title}</h3><p>${l.intro}</p></div>${d ? `<span class="badge ok">★ ${d.best}/${d.total}</span>` : '<span class="go">›</span>'}</a>`; }).join('')}</div></main>`;
   }
   function vLesson(id) {
     const c = course(), l = c.lessons.find(x => x.id === id); if (!l) return vLessons();
-    return header() + `<main class="read">${crumb([[c.title, '#/math'], ['Lessons', '#/lessons'], [l.title]])}
+    return header() + `<main class="read">${crumb([[c.title, '#/subject'], ['Lessons', '#/lessons'], [l.title]])}
       <div class="lhead"><span class="licon big">${l.icon}</span><div><h1>${l.title}</h1><p class="lead">${l.intro}</p></div></div>
       <div class="cta" style="margin-top:0"><button class="btn ghost" data-act="listen" data-id="${l.id}">🔊 Listen to the lesson</button><a class="btn ghost" href="#/settings" title="Voice settings">🎚 Voice</a></div>
       ${l.blocks.map(b => b.v ? viz(b.v) : b.tip ? `<div class="tip"><b>💡 Remember</b><p>${b.tip}</p></div>` : `<div class="card block"><h3>${b.h}</h3><p>${b.p}</p></div>`).join('')}
@@ -267,21 +289,22 @@
   }
 
   /* questions & solutions: every exam question with a detailed worked solution */
-  const seenList = p => (p.seen && p.seen[p.grade]) || [];
+  const seenKey = p => subjId() === 'math' ? p.grade : p.grade + ':' + subjId();
+  const seenList = p => (p.seen && p.seen[seenKey(p)]) || [];
   const seenCount = p => seenList(p).filter(Boolean).length;
   const keyAns = q => q.t === 'inp' ? q.fields.map(fl => fl.a[0]) : q.a;
   const qPlain = q => plain(q.q || `Compare ${q.l} and ${q.r}`);
   function solHTML(q, short) {
     const s = q.sol; if (!s) return `<p class="why">💡 ${q.ex}</p>`;
-    return `<div class="sol">${short ? '' : `<div class="ask"><b>🔎 What is the question asking?</b><p>${s.ask}</p></div>`}${short ? '' : '<b class="solh">🪜 Step-by-step solution</b>'}<ol class="steps">${s.steps.map(x => `<li>${x}</li>`).join('')}</ol>${s.v ? viz(s.v) : ''}${short ? '' : `<p class="ans">✅ Answer: <strong>${correctHTML(q)}</strong></p>`}</div>`;
+    return `<div class="sol">${short ? '' : `<div class="ask"><b>🔎 What is the question asking?</b><p>${s.ask}</p></div>`}${short ? '' : '<b class="solh">🪜 Step-by-step solution</b>'}<ol class="steps">${s.steps.map(x => `<li><span>${x}</span></li>`).join('')}</ol>${s.v ? viz(s.v) : ''}${short ? '' : `<p class="ans">✅ Answer: <strong>${correctHTML(q)}</strong></p>`}</div>`;
   }
   function vSolved(n) {
     const p = me(), c = course(), qs = c.exam, N = qs.length, seen = seenList(p);
     let i = parseInt(n, 10); if (!(i >= 1 && i <= N)) { const firstNew = qs.findIndex((_, k) => !seen[k]); i = (firstNew < 0 ? 0 : firstNew) + 1; }
     const q = qs[i - 1], l = c.lessons.find(x => x.id === q.k), tip = l && (l.blocks.find(b => b.tip) || {}).tip;
-    if (!seen[i - 1]) { p.seen = p.seen || {}; (p.seen[p.grade] = p.seen[p.grade] || [])[i - 1] = 1; save(); }
+    if (!seen[i - 1]) { p.seen = p.seen || {}; (p.seen[seenKey(p)] = p.seen[seenKey(p)] || [])[i - 1] = 1; save(); }
     const count = seenCount(p);
-    return header() + `<main class="read">${crumb([['Subjects', '#/subjects'], [c.title, '#/math'], ['Questions & Solutions']])}
+    return header() + `<main class="read">${crumb([['Subjects', '#/subjects'], [c.title, '#/subject'], ['Questions & Solutions']])}
       <div class="ehead"><b>Questions &amp; Solutions</b><span>${count} of ${N} studied</span></div><div class="prog"><i style="width:${count / N * 100}%"></i></div>
       <div class="card qcard"><p class="qno">Question ${i} <span>of ${N}</span>${l ? `<a class="topic" href="#/lesson/${l.id}">${l.icon} ${l.title}</a>` : ''}</p>${qBody(q, keyAns(q), true)}</div>
       <div class="cta" style="margin-top:12px"><button class="btn ghost" data-act="listen" data-sol="${i - 1}">🔊 Listen to the solution</button><a class="btn ghost" href="#/settings" title="Voice settings">🎚 Voice</a></div>
@@ -310,7 +333,7 @@
     let h = `<div class="qtext">${q.q || 'Compare using &lt;, &gt; or =.'}</div>${viz(q.v)}`;
     if (q.t === 'mcq') h += `<div class="opts">${q.opts.map((o, i) => `<button class="opt ${ans === i ? 'sel' : ''} ${locked ? (i === q.a ? 'good' : ans === i ? 'bad' : '') : ''}" data-act="pick" data-i="${i}" ${locked ? 'disabled' : ''}><b>${'ABCD'[i]}</b><span>${o}</span></button>`).join('')}</div>`;
     else if (q.t === 'cmp') h += `<div class="cmp"><span class="side">${esc(q.l)}</span><div class="signs">${['<', '=', '>'].map(s => `<button class="sign ${ans === s ? 'sel' : ''} ${locked ? (s === q.a ? 'good' : ans === s ? 'bad' : '') : ''}" data-act="sign" data-s="${esc(s)}" ${locked ? 'disabled' : ''}>${esc(s)}</button>`).join('')}</div><span class="side">${esc(q.r)}</span></div>`;
-    else h += `<div class="fields ${q.fields.some(f => f.pre && f.pre.length > 1) ? 'stack' : ''}">${q.fields.map((fl, i) => { const numeric = fl.a.every(x => /^[\d.]+$/.test(x)); const v = (ans || [])[i] || ''; const ok = locked && fl.a.some(x => same(x, v)); return `<label class="fld">${fl.pre ? `<em>${esc(fl.pre)}</em>` : ''}<input data-f="${i}" value="${esc(v)}" inputmode="${numeric ? 'decimal' : 'text'}" autocomplete="off" autocapitalize="none" placeholder="?" ${locked ? 'disabled class="' + (ok ? 'good' : 'bad') + '"' : ''}>${fl.post ? `<em>${esc(fl.post)}</em>` : ''}</label>`; }).join('')}</div>`;
+    else h += `<div class="fields ${q.fields.some(f => f.wide) ? 'wide' : q.fields.some(f => f.pre && f.pre.length > 1 && !f.tiny) ? 'stack' : ''}">${q.fields.map((fl, i) => { const numeric = fl.a.every(x => /^[\d.]+$/.test(x)); const v = (ans || [])[i] || ''; const ok = locked && fl.a.some(x => same(x, v)); return `<label class="fld ${fl.tiny ? 'tiny' : ''}">${fl.pre ? `<em>${esc(fl.pre)}</em>` : ''}<input data-f="${i}" ${numeric ? '' : 'autocorrect="off" spellcheck="false" lang="fr"'} value="${esc(v)}" inputmode="${numeric ? 'decimal' : 'text'}" autocomplete="off" autocapitalize="none" placeholder="?" ${locked ? 'disabled class="' + (ok ? 'good' : 'bad') + '"' : ''}>${fl.post ? `<em>${esc(fl.post)}</em>` : ''}</label>`; }).join('')}</div>`;
     return h;
   }
 
@@ -331,7 +354,7 @@
         <div class="cta"><button class="btn" data-act="practice" data-id="${l.id}">Practise again</button><a class="btn ghost" href="#/lessons">All lessons</a><a class="btn ghost" href="${mailPractice()}">✉️ Email report</a></div></div></main>`;
     }
     const q = run.qs[run.i], ans = run.answers[run.i], ok = run.locked && isRight(q, ans);
-    return header() + `<main class="read">${crumb([[c.title, '#/math'], [l.title, '#/lesson/' + l.id], ['Practice']])}
+    return header() + `<main class="read">${crumb([[c.title, '#/subject'], [l.title, '#/lesson/' + l.id], ['Practice']])}
       <div class="prog"><i style="width:${(run.i + (run.locked ? 1 : 0)) / run.qs.length * 100}%"></i></div><p class="muted">Question ${run.i + 1} of ${run.qs.length}</p>
       <div class="card qcard">${qBody(q, ans, run.locked)}
         ${run.locked ? `<div class="fb ${ok ? 'good' : 'bad'}"><b>${ok ? pickOne(CHEERS) : pickOne(NUDGE)}</b>${ok ? '' : `<p>Correct answer: <strong>${correctHTML(q)}</strong></p>`}<p>${q.ex}</p></div>
@@ -349,15 +372,15 @@
     render();
   }
   function mailPractice() {
-    const p = me(), body = `Asir Peaks Academy — Practice report\n\nStudent: ${p.name} (${DATA[run.grade].label})\nSubject: Mathematics\nLesson: ${run.lesson.title}\nScore: ${run.score} / ${run.qs.length}\nDate: ${new Date().toLocaleString('en-GB')}\n\n` + run.qs.map((q, i) => `${i + 1}. ${isRight(q, run.answers[i]) ? '✓' : '✗'} ${plain(q.q || q.l + ' ? ' + q.r)} → ${plain(correctHTML(q))}`).join('\n');
+    const p = me(), body = `Asir Peaks Academy — Practice report\n\nStudent: ${p.name} (${DATA[run.grade].label})\nSubject: ${course().title}\nLesson: ${run.lesson.title}\nScore: ${run.score} / ${run.qs.length}\nDate: ${new Date().toLocaleString('en-GB')}\n\n` + run.qs.map((q, i) => `${i + 1}. ${isRight(q, run.answers[i]) ? '✓' : '✗'} ${plain(q.q || q.l + ' ? ' + q.r)} → ${plain(correctHTML(q))}`).join('\n');
     return `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Practice report — ' + p.name + ' — ' + run.lesson.title)}&body=${encodeURIComponent(body)}`;
   }
 
   /* exam */
   function vExam() {
     const p = me(), c = course();
-    if (!run || run.mode !== 'exam' || run.grade !== p.grade) {
-      return header() + `<main class="read center">${crumb([['Subjects', '#/subjects'], [c.title, '#/math'], ['Exam']])}<div class="card result"><span class="gicon">📝</span><h1>${esc(c.examTitle)}</h1><p class="lead">${esc(DATA[p.grade].label)} · ${c.title} · ${c.exam.length} questions</p>
+    if (!run || run.mode !== 'exam' || run.grade !== p.grade || run.subj !== subjId()) {
+      return header() + `<main class="read center">${crumb([['Subjects', '#/subjects'], [c.title, '#/subject'], ['Exam']])}<div class="card result"><span class="gicon">📝</span><h1>${esc(c.examTitle)}</h1><p class="lead">${esc(DATA[p.grade].label)} · ${c.title} · ${c.exam.length} questions</p>
         <ul class="rules"><li>These are the same questions you studied in <b>Questions &amp; Solutions</b> — now without help.</li><li>Take your time — there is no timer to beat.</li><li>You can go back and change any answer.</li><li>When you finish, you get a report that explains every mistake step by step.</li></ul>
         <div class="cta"><button class="btn big" data-act="estart">Start the exam</button><a class="btn ghost" href="#/solved">🧮 Study the solutions first</a></div></div></main>`;
     }
@@ -373,13 +396,14 @@
     const n = run.qs.length, left = run.qs.filter((x, i) => !answered(x, run.answers[i])).length;
     if (left && !confirm(`You still have ${left} unanswered question${left > 1 ? 's' : ''}. Finish anyway?`)) return;
     const p = me(), score = run.qs.filter((q, i) => isRight(q, run.answers[i])).length, id = 'a' + Date.now();
-    p.attempts.push({ id, date: Date.now(), grade: run.grade, score, total: n, secs: Math.round((Date.now() - run.t0) / 1000), answers: run.answers.slice() });
+    p.attempts.push({ id, date: Date.now(), grade: run.grade, subj: run.subj || 'math', score, total: n, secs: Math.round((Date.now() - run.t0) / 1000), answers: run.answers.slice() });
     if (p.attempts.length > 20) p.attempts = p.attempts.slice(-20);
     save(); pushSoon(); run = null; location.hash = '#/report/' + id;
   }
   function vReport(id, prof) {
     const p = prof || me(), at = p && p.attempts.find(a => a.id === id); if (!at) return prof ? vAdmin() : vReports();
-    const c = DATA[at.grade].subjects.math, qs = c.exam, pc = Math.round(at.score / at.total * 100);
+    if (!prof && at.grade === p.grade && (at.subj || 'math') !== subjId()) { p.subj = at.subj || 'math'; save(); }
+    const c = subjOf(at.grade, at.subj), qs = c.exam, pc = Math.round(at.score / at.total * 100);
     const topics = c.lessons.map(l => { const idx = qs.map((q, i) => q.k === l.id ? i : -1).filter(i => i >= 0); return { l, n: idx.length, ok: idx.filter(i => isRight(qs[i], at.answers[i])).length }; }).filter(x => x.n);
     const wrong = qs.map((q, i) => i).filter(i => !isRight(qs[i], at.answers[i]));
     const msg = pc >= 90 ? 'Outstanding! You are standing on the peak! 🏔️' : pc >= 75 ? 'Great work! Just a few steps from the top.' : pc >= 50 ? 'Good effort! Review the lessons below and try again.' : 'Every climber starts somewhere. Study the lessons below and you will go higher!';
@@ -401,8 +425,8 @@
   function vReports() {
     const p = me(), list = p.attempts.slice().reverse();
     return header() + `<main class="read">${crumb([['Subjects', '#/subjects'], ['My reports']])}<h1>My reports</h1>
-      ${list.length ? `<div class="list">${list.map(a => `<a class="card lesson" href="#/report/${a.id}"><span class="licon">📝</span><div class="grow"><small>${new Date(a.date).toLocaleDateString('en-GB', { dateStyle: 'medium' })}</small><h3>${esc(DATA[a.grade].label)} · Mathematics exam</h3></div><span class="badge ${a.score / a.total >= 0.6 ? 'ok' : ''}">${a.score}/${a.total}</span></a>`).join('')}</div>` : `<div class="card center"><p class="lead">No exam reports yet.</p><a class="btn" href="#/exam">Take your first exam</a></div>`}
-      <h2>Lesson practice</h2><div class="card">${[4, 6].map(g => DATA[g].subjects.math.lessons.filter(l => p.done[g + ':' + l.id]).map(l => `<div class="trow"><span>${l.icon} ${l.title} <small>(${DATA[g].label})</small></span><b>best ${p.done[g + ':' + l.id].best}/${p.done[g + ':' + l.id].total}</b></div>`).join('')).join('') || '<p class="muted">Finish a lesson practice to see it here.</p>'}</div></main>`;
+      ${list.length ? `<div class="list">${list.map(a => `<a class="card lesson" href="#/report/${a.id}"><span class="licon">${subjOf(a.grade, a.subj).icon}</span><div class="grow"><small>${new Date(a.date).toLocaleDateString('en-GB', { dateStyle: 'medium' })}</small><h3>${esc(DATA[a.grade].label)} · ${subjOf(a.grade, a.subj).title} exam</h3></div><span class="badge ${a.score / a.total >= 0.6 ? 'ok' : ''}">${a.score}/${a.total}</span></a>`).join('')}</div>` : `<div class="card center"><p class="lead">No exam reports yet.</p><a class="btn" href="#/exam">Take your first exam</a></div>`}
+      <h2>Lesson practice</h2><div class="card">${[4, 6].map(g => allLessons(g).filter(l => p.done[g + ':' + l.id]).map(l => `<div class="trow"><span>${l.icon} ${l.title} <small>(${DATA[g].label})</small></span><b>best ${p.done[g + ':' + l.id].best}/${p.done[g + ':' + l.id].total}</b></div>`).join('')).join('') || '<p class="muted">Finish a lesson practice to see it here.</p>'}</div></main>`;
   }
 
   /* ── system admin ── */
@@ -422,7 +446,7 @@
     if (adm.setup === false) return wrap(`<div class="card auth"><h2 style="margin-top:0">${L('إنشاء كلمة مرور المسؤول', 'Create the admin password')}</h2><p class="muted">${L('تُنشأ مرة واحدة فقط. اختر كلمة مرور قوية (6 خانات على الأقل) واحفظها.', 'This is done once. Choose a strong password (at least 6 characters) and keep it safe.')}</p>
       <form data-admin="setup"><label>${L('كلمة المرور', 'Password')}<input name="key" type="password" dir="ltr" minlength="6" maxlength="64" autocomplete="new-password" required></label><label>${L('تأكيد كلمة المرور', 'Confirm password')}<input name="key2" type="password" dir="ltr" autocomplete="new-password" required></label>${err}<button class="btn big full" type="submit">${L('حفظ', 'Save')}</button></form></div>`);
     if (!adm.key || !adm.users) { if (adm.key && !adm.busy) { adm.busy = true; admLoad(); } return wrap(`<div class="card auth"><form data-admin="login"><label>${L('كلمة مرور المسؤول', 'Admin password')}<input name="key" type="password" dir="ltr" autocomplete="current-password" required></label>${err}<button class="btn big full" type="submit">${adm.key ? esc(t('wait')) : L('دخول', 'Sign in')}</button></form></div>`); }
-    const tot = g => DATA[g].subjects.math.lessons.length, U = adm.users;
+    const tot = g => allLessons(g).length, U = adm.users;
     const fields = (u) => `<label>${L('الاسم', 'Name')}<input name="name" value="${esc(u.name || '')}" maxlength="40" required></label>
       ${u.username ? '' : `<label>${L('اسم المستخدم', 'Username')}<input name="username" dir="ltr" autocapitalize="none" maxlength="20" required></label>`}
       <label>${L('بريد وليّ الأمر', "Parent's email")}<input name="email" type="email" dir="ltr" value="${esc(u.email || '')}" required></label>
@@ -438,8 +462,8 @@
         <p class="au-meta">${L('العمر', 'Age')} ${u.age} · ${L('الدروس', 'Lessons')} ${d}/${tot(u.grade)} · ${L('الاختبارات', 'Exams')} ${u.attempts.length}${last ? ` (${L('آخرها', 'last')} ${last.score}/${last.total})` : ''} · ${L('آخر نشاط', 'Last active')} ${fmtD(u.updated)}${u.locked ? ' · 🔒 ' + L('مقفل مؤقتاً', 'locked') : ''}${u.hasPin ? '' : ' · ⚠️ ' + L('بلا باسكود', 'no passcode')}</p>
         <details><summary>🔑 ${L('إعادة ضبط الباسكود', 'Reset passcode')}</summary><form data-admin="reset" data-u="${esc(u.username)}">${pinF}<button class="btn full" type="submit">${L('حفظ الباسكود الجديد', 'Save new passcode')}</button></form></details>
         <details><summary>✏️ ${L('تعديل البيانات والصف', 'Edit details & grade')}</summary><form data-admin="update" data-u="${esc(u.username)}">${fields(u)}<button class="btn full" type="submit">${L('حفظ التعديلات', 'Save changes')}</button></form></details>
-        <details><summary>📊 ${L('التقارير والتقدّم', 'Reports & progress')}</summary>${u.attempts.length ? u.attempts.slice().reverse().map(a => `<div class="trow"><span>${fmtD(a.date)} · G${a.grade} exam</span><b>${a.score}/${a.total}</b><a href="#/admin/report/${esc(u.username)}/${esc(a.id)}">${L('فتح', 'Open')}</a></div>`).join('') : `<p class="muted">${L('لا توجد اختبارات بعد.', 'No exams yet.')}</p>`}
-          ${[4, 6].map(g => DATA[g].subjects.math.lessons.filter(l => u.done[g + ':' + l.id]).map(l => `<div class="trow"><span>${l.icon} ${l.title} <small>(G${g})</small></span><b>${u.done[g + ':' + l.id].best}/${u.done[g + ':' + l.id].total}</b><em></em></div>`).join('')).join('')}</details>
+        <details><summary>📊 ${L('التقارير والتقدّم', 'Reports & progress')}</summary>${u.attempts.length ? u.attempts.slice().reverse().map(a => `<div class="trow"><span>${fmtD(a.date)} · G${a.grade} ${subjOf(a.grade, a.subj).title}</span><b>${a.score}/${a.total}</b><a href="#/admin/report/${esc(u.username)}/${esc(a.id)}">${L('فتح', 'Open')}</a></div>`).join('') : `<p class="muted">${L('لا توجد اختبارات بعد.', 'No exams yet.')}</p>`}
+          ${[4, 6].map(g => allLessons(g).filter(l => u.done[g + ':' + l.id]).map(l => `<div class="trow"><span>${l.icon} ${l.title} <small>(G${g})</small></span><b>${u.done[g + ':' + l.id].best}/${u.done[g + ':' + l.id].total}</b><em></em></div>`).join('')).join('')}</details>
         <button class="link danger" data-act="admdelete" data-u="${esc(u.username)}">🗑 ${L('حذف الحساب', 'Delete account')}</button></div>`; }).join('') || `<p class="muted">${L('لا توجد حسابات بعد.', 'No accounts yet.')}</p>`}
       <details class="card adm"><summary>🔐 ${L('تغيير كلمة مرور المسؤول', 'Change the admin password')}</summary><form data-admin="changekey"><label>${L('كلمة المرور الجديدة', 'New password')}<input name="newKey" type="password" dir="ltr" minlength="6" maxlength="64" autocomplete="new-password" required></label><button class="btn full" type="submit">${L('حفظ', 'Save')}</button></form></details>`);
   }
@@ -470,20 +494,20 @@
     d.dataset.theme = mem.theme; d.dataset.kid = p && !pub ? p.gender : ''; d.dataset.age = p && !pub ? (p.grade === 4 ? 'young' : 'older') : '';
     if (speaking && location.hash !== speakHash) { speakToken = 0; speechSynthesis.cancel(); speaking = false; }
     if (route !== 'auth') authErr = ''; if (route !== 'admin') { adm.msg = ''; adm.err = ''; }
-    const V = { '': vHome, grades: vGrades, auth: () => vAuth(h[1], h[2]), subjects: vSubjects, math: vSubject, lessons: vLessons, lesson: () => vLesson(h[1]), solved: () => vSolved(h[1]), practice: vPractice, exam: vExam, report: () => vReport(h[1]), reports: vReports, settings: vSettings, admin: () => h[1] === 'report' && adm.users ? vReport(h[3], adm.users.find(u => u.username === h[2]) || {}) : vAdmin() };
+    const V = { '': vHome, grades: vGrades, auth: () => vAuth(h[1], h[2]), subjects: vSubjects, math: () => { p.subj = 'math'; return vSubject(); }, subject: () => { if (h[1] && DATA[p.grade].subjects[h[1]] && p.subj !== h[1]) { p.subj = h[1]; if (run && run.mode === 'exam') run = null; save(); } return vSubject(); }, lessons: vLessons, lesson: () => vLesson(h[1]), solved: () => vSolved(h[1]), practice: vPractice, exam: vExam, report: () => vReport(h[1]), reports: vReports, settings: vSettings, admin: () => h[1] === 'report' && adm.users ? vReport(h[3], adm.users.find(u => u.username === h[2]) || {}) : vAdmin() };
     const y = window.scrollY; app.innerHTML = (V[route] || vHome)(); if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
     const first = $('.qcard input:not([disabled])'); if (first && !keepScroll && window.innerWidth > 700) first.focus();
   }
 
   /* ── events ── */
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, p = me();
+    const b = e.target.closest('[data-act]'); if (!b) { const f = e.target.closest('b.fr'); if (f && 'speechSynthesis' in window) { if (speaking) { speakToken = 0; speechSynthesis.cancel(); speaking = false; syncSpeak(); } speak(f.outerHTML); } return; } const a = b.dataset.act, p = me();
     if (a === 'theme') { mem.theme = mem.theme === 'dark' ? 'light' : 'dark'; save(); render(true); }
     else if (a === 'lang') { mem.lang = mem.lang === 'ar' ? 'en' : 'ar'; save(); render(true); }
     else if (a === 'out') { if (confirm('Sign out?')) { mem.current = null; run = null; save(); location.hash = '#/'; } }
     else if (a === 'switch') { p.grade = p.grade === 4 ? 6 : 4; run = null; save(); pushSoon(true); render(); }
-    else if (a === 'listen' && b.dataset.sol != null) { const q = course().exam[+b.dataset.sol], s = q.sol; speak(['Question ' + (+b.dataset.sol + 1), qPlain(q), s.ask].concat(s.steps, ['The answer is ' + plain(correctHTML(q))]).map(x => plain(x).replace(/[.:]\s*$/, '')).join('. ') + '.'); }
-    else if (a === 'listen') { const l = course().lessons.find(x => x.id === b.dataset.id); speak([l.title, l.intro].concat(l.blocks.map(x => x.v ? '' : x.tip ? 'Remember: ' + x.tip : x.h + '. ' + x.p)).join('. ')); }
+    else if (a === 'listen' && b.dataset.sol != null) { const q = course().exam[+b.dataset.sol], s = q.sol; speak(['Question ' + (+b.dataset.sol + 1), q.q || qPlain(q), s.ask].concat(s.steps, ['The answer is ' + (q.t === 'mcq' ? q.opts[q.a] : plain(correctHTML(q)))]).map(x => plainFr(x).replace(/[.:]\s*$/, '')).join('. ') + '.'); }
+    else if (a === 'listen') { const l = course().lessons.find(x => x.id === b.dataset.id); speak([l.title, l.intro].concat(l.blocks.map(x => x.v ? (x.v.kind === 'pics' ? x.v.items.filter(it => it.fr).map(it => `<b class="fr">${it.fr}</b>, ${it.en}`).join('. ') : x.v.kind === 'text' ? [x.v.title].concat(x.v.html.split(/(?<=[.!?])\s+/)).map(y => `<b class="fr">${y}</b>`).join(' ') : '') : x.tip ? 'Remember: ' + x.tip : x.h + '. ' + x.p)).filter(Boolean).map(x => plainFr(x).replace(/[.:]\s*$/, '')).join('. ') + '.'); }
     else if (a === 'practice') startPractice(b.dataset.id), render();
     else if (a === 'print') window.print();
     else if (a === 'vtest') speak('Hello ' + p.name.split(' ')[0] + '! This is how your lessons will sound. 3 × 8 = 24.');
@@ -496,7 +520,7 @@
     }
     else if (a === 'pcheck') lockPractice();
     else if (a === 'pnext') nextPractice();
-    else if (a === 'estart') { run = { mode: 'exam', grade: p.grade, qs: course().exam, i: 0, answers: [], t0: Date.now() }; render(); }
+    else if (a === 'estart') { run = { mode: 'exam', grade: p.grade, subj: subjId(), qs: course().exam, i: 0, answers: [], t0: Date.now() }; render(); }
     else if (a === 'eprev') { run.i = Math.max(0, run.i - 1); render(); }
     else if (a === 'enext') { run.i = Math.min(run.qs.length - 1, run.i + 1); render(); }
     else if (a === 'ejump') { run.i = +b.dataset.i; render(); }
