@@ -93,7 +93,7 @@ module.exports = async (req, res) => {
       if (!rec.pinHash) { rec.pinHash = pinHash(username, b.pin); dirty = true; }           // legacy account: first passcode sticks
       if (rec.pinHash !== pinHash(username, b.pin)) { rec.fails = (rec.fails || 0) + 1; if (rec.fails >= 8) { rec.lockUntil = now + 5 * 60000; rec.fails = 0; } await putJson(userPath(username), rec); return send(401, { error: 'wrong' }); }
       if (rec.fails) { rec.fails = 0; dirty = true; }
-      if (act === 'save') { mergeProgress(rec, b.done, b.attempts); if (b.grade === 4 || b.grade === 6) rec.grade = b.grade; if (b.voice && typeof b.voice === 'object') rec.voice = { accent: /^en-(US|GB|AU|IN)$/.test(b.voice.accent) ? b.voice.accent : 'en-US', name: String(b.voice.name || '').slice(0, 80), rate: ['slow', 'normal', 'fast'].includes(b.voice.rate) ? b.voice.rate : 'normal', pitch: ['low', 'normal', 'high'].includes(b.voice.pitch) ? b.voice.pitch : 'normal' }; dirty = true; }
+      if (act === 'save') { mergeProgress(rec, b.done, b.attempts); if (b.grade === 4 || b.grade === 6) rec.grade = b.grade; if (b.voice && typeof b.voice === 'object') rec.voice = { mode: b.voice.mode === 'device' ? 'device' : 'natural', accent: /^en-(US|GB|AU|IN)$/.test(b.voice.accent) ? b.voice.accent : 'en-US', name: String(b.voice.name || '').slice(0, 80), rate: ['slow', 'normal', 'fast'].includes(b.voice.rate) ? b.voice.rate : 'normal', pitch: ['low', 'normal', 'high'].includes(b.voice.pitch) ? b.voice.pitch : 'normal' }; dirty = true; }
       if (dirty || now - (rec.updated || 0) > 6e5) { rec.updated = now; await putJson(userPath(username), rec); }
       return send(200, { ok: true, profile: pub(rec) });
     }
