@@ -51,7 +51,7 @@
       name: 'أكاديمية قمم عسير', tag: 'نصعد بالعلم… قمةً قمة', sub: 'منصة تعليمية للمنهج الأمريكي للمرحلة الابتدائية: شرح مبسّط بالصوت والصورة، تمارين فورية، واختبارات بتقارير واضحة.',
       start: 'ابدأ الآن', signin: 'تسجيل الدخول', how: 'كيف تعمل المنصة؟',
       s1: 'اختر صفّك', s1d: 'الصف الرابع أو السادس.', s2: 'تعلّم وتمرّن', s2d: 'دروس قصيرة مع شرح صوتي وتمارين تُصحَّح فوراً.', s3: 'اختبر نفسك', s3d: 'اختبار شامل ينتهي بتقرير ومفتاح إجابات.',
-      grades: 'الصفوف المتاحة', g4: 'الصف الرابع', g6: 'الصف السادس', math: 'الرياضيات', french: 'اللغة الفرنسية', lessons: 'دروس', questions: 'سؤال اختبار',
+      grades: 'الصفوف المتاحة', g4: 'الصف الرابع', g6: 'الصف السادس', math: 'الرياضيات', french: 'اللغة الفرنسية', english: 'اللغة الإنجليزية', lessons: 'دروس', questions: 'سؤال اختبار',
       about: 'من نحن', aboutText: 'علي بن منصور، والدٌ لطفلين، شغوفٌ بالتقنية.', contact: 'للتواصل', chooseGrade: 'اختر الصف', chooseGradeSub: 'اختر صفّك الدراسي لنجهّز لك مقرراتك.',
       back: 'رجوع', signup: 'حساب جديد', haveAcc: 'لدي حساب', childName: 'اسم الطالب/ـة', username: 'اسم المستخدم', usernameHint: 'أحرف إنجليزية وأرقام، 3 خانات على الأقل', email: 'بريد وليّ الأمر', iam: 'أنا', boy: 'ولد', girl: 'بنت', age: 'العمر', grade: 'الصف',
       create: 'أنشئ حسابي', enter: 'دخول', deviceNote: 'يُحفظ حسابك وتقدّمك في المنصة، فتدخل من أي جهاز باسم المستخدم والباسكود. يمكن تسجيل أكثر من طفل بالبريد نفسه بأسماء مستخدمين مختلفة.',
@@ -62,7 +62,7 @@
       name: 'Asir Peaks Academy', tag: 'Climbing to the top, one peak at a time', sub: 'A learning platform for the American elementary curriculum: simple lessons with audio and pictures, instant practice, and exams with clear reports.',
       start: 'Get started', signin: 'Sign in', how: 'How it works',
       s1: 'Choose your grade', s1d: 'Grade 4 or Grade 6.', s2: 'Learn & practice', s2d: 'Short lessons with audio and instantly checked exercises.', s3: 'Test yourself', s3d: 'A full exam that ends with a report and answer key.',
-      grades: 'Available grades', g4: 'Grade 4', g6: 'Grade 6', math: 'Mathematics', french: 'French', lessons: 'lessons', questions: 'exam questions',
+      grades: 'Available grades', g4: 'Grade 4', g6: 'Grade 6', math: 'Mathematics', french: 'French', english: 'English', lessons: 'lessons', questions: 'exam questions',
       about: 'About us', aboutText: 'Ali bin Mansour — a father of two with a passion for technology.', contact: 'Contact', chooseGrade: 'Choose your grade', chooseGradeSub: 'Pick your grade and we will get your subjects ready.',
       back: 'Back', signup: 'New account', haveAcc: 'I have an account', childName: "Student's name", username: 'Username', usernameHint: 'English letters and numbers, at least 3', email: "Parent's email", iam: 'I am a', boy: 'Boy', girl: 'Girl', age: 'Age', grade: 'Grade',
       create: 'Create my account', enter: 'Sign in', deviceNote: 'Your account and progress are saved on the platform, so you can sign in from any device with your username and passcode. Several children can share one email with different usernames.',
@@ -120,7 +120,8 @@
     if (v.kind === 'pct') return `<div class="viz"><div class="pct"><i style="width:${v.p}%"></i><b>${v.label || v.p + '%'}</b></div><small>0% &nbsp;—&nbsp; 100%</small></div>`;
     if (v.kind === 'pow') return `<div class="viz"><div class="pow">${Array(v.e).fill(`<i>${v.b}</i>`).join('<u>×</u>')}</div><small>${v.b} is multiplied ${v.e} times</small></div>`;
     if (v.kind === 'frac') return `<div class="viz"><div class="expr"><span class="fr"><i>${v.top}</i><i>${v.bot}</i></span></div></div>`;
-    if (v.kind === 'pics') return `<div class="viz"><div class="pics ${v.big ? 'big' : ''}">${v.items.map(it => `<figure><span class="pic">${it.p.indexOf('svg:') === 0 ? SVGS[it.p.slice(4)] || '' : it.p}</span>${it.fr ? `<figcaption><b class="fr">${it.fr}</b>${it.en ? `<small>${it.en}</small>` : ''}</figcaption>` : ''}</figure>`).join('')}</div></div>`;
+    if (v.kind === 'pics') return `<div class="viz"><div class="pics ${v.big ? 'big' : ''}">${v.items.map(it => `<figure><span class="pic">${it.p.indexOf('svg:') === 0 ? SVGS[it.p.slice(4)] || '' : it.p}</span>${it.fr ? `<figcaption><b class="fr">${it.fr}</b>${it.en ? `<small>${it.en}</small>` : ''}</figcaption>` : it.w ? `<figcaption><b>${it.w}</b>${it.en ? `<small>${it.en}</small>` : ''}</figcaption>` : ''}</figure>`).join('')}</div></div>`;
+    if (v.kind === 'text' && v.lang === 'en') return `<div class="viz"><details class="passage en" ${v.fold ? '' : 'open'}><summary>📖 ${v.fold ? 'Tap to read the passage: ' : ''}<b>${v.title}</b></summary>${v.paras.map((x, i) => `<p><sup>[${i + 1}]</sup> ${x}</p>`).join('')}</details></div>`;
     if (v.kind === 'text') return `<div class="viz"><div class="passage"><h4><b class="fr">${v.title}</b></h4><p>${v.html.split(/(?<=[.!?])\s+/).map(x => `<b class="fr">${x}</b>`).join(' ')}</p></div></div>`;
     if (v.kind === 'expr') return `<div class="viz"><div class="expr">${v.html}</div></div>`;
     return '';
@@ -199,14 +200,14 @@
         <div class="card step"><b>1</b><h3>${esc(t('s1'))}</h3><p>${esc(t('s1d'))}</p></div>
         <div class="card step"><b>2</b><h3>${esc(t('s2'))}</h3><p>${esc(t('s2d'))}</p></div>
         <div class="card step"><b>3</b><h3>${esc(t('s3'))}</h3><p>${esc(t('s3d'))}</p></div></div></section>
-      <section><h2>${esc(t('grades'))}</h2><div class="grid2">${[4, 6].map(g => `<a class="card grade" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${esc(t('french'))} · ${cnt(g).lessons.length} ${esc(t('lessons'))} · ${cnt(g).exam.length} ${esc(t('questions'))}</p></div></a>`).join('')}</div></section>
+      <section><h2>${esc(t('grades'))}</h2><div class="grid2">${[4, 6].map(g => `<a class="card grade" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${esc(t('english'))} · ${esc(t('french'))} · ${cnt(g).lessons.length} ${esc(t('lessons'))} · ${cnt(g).exam.length} ${esc(t('questions'))}</p></div></a>`).join('')}</div></section>
       <section class="about" id="about"><div class="card"><h2>${esc(t('about'))}</h2><p class="lead">${esc(t('aboutText'))}</p></div>
         <div class="card"><h2>${esc(t('contact'))}</h2><p><a class="mail" href="mailto:${CONTACT}" dir="ltr">✉️ ${CONTACT}</a></p></div></section>
       <footer>© ${new Date().getFullYear()} ${esc(t('rights'))} · <a href="#/admin">${esc(t('admin'))}</a></footer></main>`;
   }
   function vGrades() {
     return header(true) + `<main class="pub narrow"><a class="backlink" href="#/">‹ ${esc(t('back'))}</a><h1>${esc(t('chooseGrade'))}</h1><p class="lead">${esc(t('chooseGradeSub'))}</p>
-      <div class="grid2">${[4, 6].map(g => `<a class="card grade tall" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${esc(t('french'))}</p></div></a>`).join('')}</div></main>`;
+      <div class="grid2">${[4, 6].map(g => `<a class="card grade tall" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${esc(t('english'))} · ${esc(t('french'))}</p></div></a>`).join('')}</div></main>`;
   }
   function vAuth(tab, g) {
     authTab = tab === 'in' ? 'in' : 'up'; g = g === '6' ? 6 : g === '4' ? 4 : 0;
@@ -382,10 +383,11 @@
     if (!run || run.mode !== 'exam' || run.grade !== p.grade || run.subj !== subjId()) {
       return header() + `<main class="read center">${crumb([['Subjects', '#/subjects'], [c.title, '#/subject'], ['Exam']])}<div class="card result"><span class="gicon">📝</span><h1>${esc(c.examTitle)}</h1><p class="lead">${esc(DATA[p.grade].label)} · ${c.title} · ${c.exam.length} questions</p>
         <ul class="rules"><li>These are the same questions you studied in <b>Questions &amp; Solutions</b> — now without help.</li><li>Take your time — there is no timer to beat.</li><li>You can go back and change any answer.</li><li>When you finish, you get a report that explains every mistake step by step.</li></ul>
-        <div class="cta"><button class="btn big" data-act="estart">Start the exam</button><a class="btn ghost" href="#/solved">🧮 Study the solutions first</a></div></div></main>`;
+        <div class="cta"><button class="btn big" data-act="estart">Start the ${c.sections ? 'full ' : ''}exam</button><a class="btn ghost" href="#/solved">🧮 Study the solutions first</a></div></div>
+        ${c.sections ? `<h2 style="text-align:start">Or take one part at a time</h2><div class="list" style="text-align:start">${c.sections.map((x, i) => `<button class="card lesson secbtn" data-act="estart" data-sec="${i}"><span class="licon">${x.icon}</span><div class="grow"><h3>${x.title}</h3><p>${x.to - x.from} questions</p></div><span class="go">›</span></button>`).join('')}</div>` : ''}</main>`;
     }
     const q = run.qs[run.i], ans = run.answers[run.i], n = run.qs.length, count = run.qs.filter((x, i) => answered(x, run.answers[i])).length;
-    return header() + `<main class="read"><div class="ehead"><b>${esc(c.examTitle)}</b><span>${count} of ${n} answered</span></div>
+    return header() + `<main class="read"><div class="ehead"><b>${esc(run.sec != null ? c.sections[run.sec].title : c.examTitle)}</b><span>${count} of ${n} answered</span></div>
       <div class="prog"><i style="width:${count / n * 100}%"></i></div>
       <div class="card qcard"><p class="qno">Question ${run.i + 1} <span>of ${n}</span></p>${qBody(q, ans, false)}</div>
       <div class="enav"><button class="btn ghost" data-act="eprev" ${run.i === 0 ? 'disabled' : ''}>‹ Back</button>${run.i + 1 < n ? `<button class="btn" data-act="enext">Next ›</button>` : `<button class="btn alt" data-act="efinish">Finish exam ✓</button>`}</div>
@@ -396,29 +398,31 @@
     const n = run.qs.length, left = run.qs.filter((x, i) => !answered(x, run.answers[i])).length;
     if (left && !confirm(`You still have ${left} unanswered question${left > 1 ? 's' : ''}. Finish anyway?`)) return;
     const p = me(), score = run.qs.filter((q, i) => isRight(q, run.answers[i])).length, id = 'a' + Date.now();
-    p.attempts.push({ id, date: Date.now(), grade: run.grade, subj: run.subj || 'math', score, total: n, secs: Math.round((Date.now() - run.t0) / 1000), answers: run.answers.slice() });
+    const full = []; run.qs.forEach((x, i) => { full[(run.off || 0) + i] = run.answers[i] === undefined ? null : run.answers[i]; }); for (let i = 0; i < full.length; i++) if (full[i] === undefined) full[i] = null;
+    p.attempts.push({ id, date: Date.now(), grade: run.grade, subj: run.subj || 'math', range: run.sec != null ? [run.off, run.off + n] : undefined, score, total: n, secs: Math.round((Date.now() - run.t0) / 1000), answers: full });
     if (p.attempts.length > 20) p.attempts = p.attempts.slice(-20);
     save(); pushSoon(); run = null; location.hash = '#/report/' + id;
   }
+  const attIdx = (at, c) => { const a = at.range ? at.range[0] : 0, b = at.range ? Math.min(at.range[1], c.exam.length) : c.exam.length, r = []; for (let i = a; i < b; i++) r.push(i); return r; };
   function vReport(id, prof) {
     const p = prof || me(), at = p && p.attempts.find(a => a.id === id); if (!at) return prof ? vAdmin() : vReports();
     if (!prof && at.grade === p.grade && (at.subj || 'math') !== subjId()) { p.subj = at.subj || 'math'; save(); }
-    const c = subjOf(at.grade, at.subj), qs = c.exam, pc = Math.round(at.score / at.total * 100);
-    const topics = c.lessons.map(l => { const idx = qs.map((q, i) => q.k === l.id ? i : -1).filter(i => i >= 0); return { l, n: idx.length, ok: idx.filter(i => isRight(qs[i], at.answers[i])).length }; }).filter(x => x.n);
-    const wrong = qs.map((q, i) => i).filter(i => !isRight(qs[i], at.answers[i]));
+    const c = subjOf(at.grade, at.subj), qs = c.exam, pc = Math.round(at.score / at.total * 100), IDX = attIdx(at, c), part = at.range && c.sections ? c.sections.find(x => x.from === at.range[0]) : null;
+    const topics = c.lessons.map(l => { const idx = IDX.filter(i => qs[i].k === l.id); return { l, n: idx.length, ok: idx.filter(i => isRight(qs[i], at.answers[i])).length }; }).filter(x => x.n);
+    const wrong = IDX.filter(i => !isRight(qs[i], at.answers[i]));
     const msg = pc >= 90 ? 'Outstanding! You are standing on the peak! 🏔️' : pc >= 75 ? 'Great work! Just a few steps from the top.' : pc >= 50 ? 'Good effort! Review the lessons below and try again.' : 'Every climber starts somewhere. Study the lessons below and you will go higher!';
     const item = (i, showGiven) => { const q = qs[i], ok = isRight(q, at.answers[i]); return `<div class="rev ${ok ? 'ok' : 'no'}"><p class="qno">${ok ? '✓' : '✗'} Question ${i + 1}</p><div class="qtext">${q.q || `Compare: ${esc(q.l)} ◯ ${esc(q.r)}`}</div>${viz(q.v)}${showGiven ? `<p>Your answer: <span class="given">${givenHTML(q, at.answers[i])}</span></p>` : ''}<p>Correct answer: <strong>${correctHTML(q)}</strong></p><p class="why">💡 ${q.ex}</p>${q.sol ? `<details class="more" ${ok ? '' : 'open'}><summary>Step-by-step solution</summary>${solHTML(q, true)}</details>` : ''}</div>`; };
     return header(!!prof) + `<main class="read report">${prof ? crumb([[L('مسؤول النظام', 'System admin'), '#/admin'], [esc(p.name)]]) : crumb([['Subjects', '#/subjects'], ['My reports', '#/reports'], ['Exam report']])}
       <div class="card result"><div class="ring" style="--p:${pc}"><b>${pc}%</b></div><h1>${at.score} / ${at.total}</h1><p class="lead">${msg}</p>
-        <p class="muted">${esc(p.name)} · ${esc(DATA[at.grade].label)} · ${c.title} — ${esc(c.examTitle)}<br>${new Date(at.date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · ${Math.max(1, Math.round(at.secs / 60))} min</p>
+        <p class="muted">${esc(p.name)} · ${esc(DATA[at.grade].label)} · ${c.title} — ${esc(c.examTitle)}${part ? ' · ' + esc(part.title) : ''}<br>${new Date(at.date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · ${Math.max(1, Math.round(at.secs / 60))} min</p>
         <div class="cta noprint"><a class="btn" href="${mailReport(at, c, topics, wrong, p)}">✉️ Email report to parent</a><button class="btn ghost" data-act="print">🖨 Print / save PDF</button>${prof ? '' : '<a class="btn ghost" href="#/exam">Try again</a>'}</div></div>
       <h2>How you did in each topic</h2><div class="card">${topics.map(x => `<div class="trow"><span>${x.l.icon} ${x.l.title}</span><div class="meter ${x.ok / x.n < 0.6 ? 'low' : ''}"><i style="width:${x.ok / x.n * 100}%"></i></div><b>${x.ok}/${x.n}</b>${x.ok < x.n ? (prof ? '<em></em>' : `<a class="noprint" href="#/lesson/${x.l.id}">Review</a>`) : '<em>★</em>'}</div>`).join('')}</div>
       <h2>${wrong.length ? `Let’s fix ${wrong.length} mistake${wrong.length > 1 ? 's' : ''}` : 'No mistakes — amazing! 🎉'}</h2>${wrong.map(i => item(i, true)).join('')}
-      <details class="key"><summary>Full answer key (${at.total} questions)</summary>${qs.map((q, i) => item(i, false)).join('')}</details></main>`;
+      <details class="key"><summary>Full answer key (${at.total} questions)</summary>${IDX.map(i => item(i, false)).join('')}</details></main>`;
   }
   function mailReport(at, c, topics, wrong, p) {
     p = p || me(); let body = `Asir Peaks Academy — Exam report\n\nStudent: ${p.name} (${DATA[at.grade].label})\nExam: ${c.title} — ${c.examTitle}\nScore: ${at.score} / ${at.total} (${Math.round(at.score / at.total * 100)}%)\nDate: ${new Date(at.date).toLocaleString('en-GB')}\n\nBy topic:\n` + topics.map(x => `- ${x.l.title}: ${x.ok}/${x.n}`).join('\n') + `\n\nAnswer key (✗ = needs review):\n`;
-    const lines = c.exam.map((q, i) => `${i + 1}${wrong.includes(i) ? ' ✗' : ''}: ${plain(correctHTML(q)).replace(/\s+/g, ' ')}`);
+    const lines = attIdx(at, c).map(i => `${i + 1}${wrong.includes(i) ? ' ✗' : ''}: ${plain(correctHTML(c.exam[i])).replace(/\s+/g, ' ')}`);
     for (const l of lines) { if (encodeURIComponent(body + l).length > 1750) { body += '…(open the platform for the full key)'; break; } body += l + '\n'; }
     return `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Exam report — ' + p.name + ' — ' + at.score + '/' + at.total)}&body=${encodeURIComponent(body)}`;
   }
@@ -507,7 +511,7 @@
     else if (a === 'out') { if (confirm('Sign out?')) { mem.current = null; run = null; save(); location.hash = '#/'; } }
     else if (a === 'switch') { p.grade = p.grade === 4 ? 6 : 4; run = null; save(); pushSoon(true); render(); }
     else if (a === 'listen' && b.dataset.sol != null) { const q = course().exam[+b.dataset.sol], s = q.sol; speak(['Question ' + (+b.dataset.sol + 1), q.q || qPlain(q), s.ask].concat(s.steps, ['The answer is ' + (q.t === 'mcq' ? q.opts[q.a] : plain(correctHTML(q)))]).map(x => plainFr(x).replace(/[.:]\s*$/, '')).join('. ') + '.'); }
-    else if (a === 'listen') { const l = course().lessons.find(x => x.id === b.dataset.id); speak([l.title, l.intro].concat(l.blocks.map(x => x.v ? (x.v.kind === 'pics' ? x.v.items.filter(it => it.fr).map(it => `<b class="fr">${it.fr}</b>, ${it.en}`).join('. ') : x.v.kind === 'text' ? [x.v.title].concat(x.v.html.split(/(?<=[.!?])\s+/)).map(y => `<b class="fr">${y}</b>`).join(' ') : '') : x.tip ? 'Remember: ' + x.tip : x.h + '. ' + x.p)).filter(Boolean).map(x => plainFr(x).replace(/[.:]\s*$/, '')).join('. ') + '.'); }
+    else if (a === 'listen') { const l = course().lessons.find(x => x.id === b.dataset.id); speak([l.title, l.intro].concat(l.blocks.map(x => x.v ? (x.v.kind === 'pics' ? x.v.items.filter(it => it.fr || it.w).map(it => (it.fr ? `<b class="fr">${it.fr}</b>` : it.w) + ', ' + (it.en || '')).join('. ') : x.v.kind === 'text' && x.v.lang === 'en' ? x.v.title + '. ' + x.v.paras.join(' ') : x.v.kind === 'text' ? [x.v.title].concat(x.v.html.split(/(?<=[.!?])\s+/)).map(y => `<b class="fr">${y}</b>`).join(' ') : '') : x.tip ? 'Remember: ' + x.tip : x.h + '. ' + x.p)).filter(Boolean).map(x => plainFr(x).replace(/[.:]\s*$/, '')).join('. ') + '.'); }
     else if (a === 'practice') startPractice(b.dataset.id), render();
     else if (a === 'print') window.print();
     else if (a === 'vtest') speak('Hello ' + p.name.split(' ')[0] + '! This is how your lessons will sound. 3 × 8 = 24.');
@@ -520,7 +524,7 @@
     }
     else if (a === 'pcheck') lockPractice();
     else if (a === 'pnext') nextPractice();
-    else if (a === 'estart') { run = { mode: 'exam', grade: p.grade, subj: subjId(), qs: course().exam, i: 0, answers: [], t0: Date.now() }; render(); }
+    else if (a === 'estart') { const c = course(), sc = b.dataset.sec != null && c.sections ? c.sections[+b.dataset.sec] : null; run = { mode: 'exam', grade: p.grade, subj: subjId(), qs: sc ? c.exam.slice(sc.from, sc.to) : c.exam, off: sc ? sc.from : 0, sec: sc ? +b.dataset.sec : null, i: 0, answers: [], t0: Date.now() }; render(); }
     else if (a === 'eprev') { run.i = Math.max(0, run.i - 1); render(); }
     else if (a === 'enext') { run.i = Math.min(run.qs.length - 1, run.i + 1); render(); }
     else if (a === 'ejump') { run.i = +b.dataset.i; render(); }
