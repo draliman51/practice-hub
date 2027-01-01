@@ -1,11 +1,17 @@
-# Academy lesson recordings
+# Academy recordings
 
-The "Listen to the lesson" button plays a recorded clip from `academy/audio/` when one exists
-(listed in `academy/audio/index.js`) and falls back to the device voice otherwise.
+The site reads aloud **only** from recorded natural-voice clips in `academy/audio/` (listed in `academy/audio/index.js`).
+There is no device / browser voice any more, so every Listen button and every tappable French word needs a clip.
 
-1. `node tools/academy-audio/export.js items.json` — exports the exact text each Listen button reads.
-2. Generate one mono MP3 per item (`<path>.mp3`) with a neural text-to-speech voice
-   (English segments with an English voice, segments marked `fr` with a French voice).
-3. Copy the files into `academy/audio/` and rebuild `academy/audio/index.js`.
+| Clip | Path |
+|---|---|
+| Lesson | `audio/g<grade>/<subject>/L-<lessonId>.mp3` |
+| Solved question | `audio/g<grade>/<subject>/S-<index>.mp3` |
+| French word or sentence | `audio/fr/<key>.mp3` (key = `frKey()` in `app.js`) |
+| Voice test | `audio/sample.mp3` |
 
-Regenerate a lesson's clip whenever its text changes.
+Rebuild after any change to lesson or question text:
+
+1. `node tools/academy-audio/export.js items.json` and `node tools/academy-audio/export-fr.js items-fr.json`
+2. `python3 tools/academy-audio/generate.py items.json <out dir>` (and the same for `items-fr.json`) — existing files are skipped, so delete the clips whose text changed first.
+3. Copy the MP3 files into `academy/audio/`, then run `tools/academy-audio/build-index.sh`.

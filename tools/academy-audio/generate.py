@@ -4,7 +4,10 @@ from kokoro_onnx import Kokoro
 OUT = sys.argv[2]; part = int(sys.argv[3]) if len(sys.argv) > 3 else 0; parts = int(sys.argv[4]) if len(sys.argv) > 4 else 1
 only = sys.argv[5] if len(sys.argv) > 5 else ''
 items = [x for x in json.load(open(sys.argv[1])) if only in x['path']]
-k = Kokoro('/home/claude/tts/kokoro.onnx', '/home/claude/tts/voices.bin'); SR = 24000
+import onnxruntime as ort
+_so = ort.SessionOptions(); _so.intra_op_num_threads = int(os.environ.get('TTS_THREADS', '1'))
+MODEL = os.environ.get('TTS_MODEL', '/home/claude/tts/kokoro-f32.onnx'); VOICES = os.environ.get('TTS_VOICES', '/home/claude/tts/voices.bin')
+k = Kokoro.from_session(ort.InferenceSession(MODEL, _so, providers=['CPUExecutionProvider']), VOICES); SR = 24000
 def say(t, fr):
     t = re.sub(r'\s+', ' ', t).strip()
     if fr: t = t.replace('+', ' plus ').replace('=', ' égale ').replace('−', ' moins ')

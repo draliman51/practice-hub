@@ -158,3 +158,4 @@ b.fr{display:inline;vertical-align:baseline;text-align:inherit;font-weight:700;c
 .fields.wide .fld{width:100%}.fields.wide .fld input{width:100%;text-align:start;font-size:1.05rem}.fld.tiny{gap:2px;font-size:1.6rem;letter-spacing:.08em}.fld.tiny input{width:74px;font-size:1.5rem;text-transform:uppercase}
 details.passage.en{line-height:1.7;font-size:1rem}details.passage.en summary{cursor:pointer;font-family:var(--head);font-weight:700;font-size:1.05rem}details.passage.en p{margin:.7em 0 0}details.passage.en sup{color:var(--muted)}
 .secbtn{font:inherit;color:inherit;width:100%;text-align:start;cursor:pointer;display:flex;align-items:center;gap:14px}.secbtn:hover{border-color:var(--accent)}.qtext u{text-decoration-thickness:2px;text-underline-offset:3px}
+b.fr.mute{cursor:inherit;border-bottom-color:transparent}b.fr.mute:hover{background:none}

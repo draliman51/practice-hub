@@ -127,57 +127,21 @@
     return '';
   }
 
-  /* ── speech (each account keeps its own voice settings) ── */
-  const ACCENTS = [['en-US', '🇺🇸 American'], ['en-GB', '🇬🇧 British'], ['en-AU', '🇦🇺 Australian'], ['en-IN', '🇮🇳 Indian']];
-  const RATES = { slow: 0.8, normal: 1, fast: 1.15 };
-  const voicePrefs = () => Object.assign({ mode: 'natural', accent: 'en-US', name: '', rate: 'normal' }, (me() || {}).voice || {});
-  const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|rocko|shelley|grandma|grandpa|eddy|flo\b|reed|sandy|espeak|compact|pipe organ|deranged|hysterical|princess/i;
-  const allVoices = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter(v => /^en/i.test(v.lang) && !NOVELTY.test(v.name));
-  const vq = v => (/natural|neural|premium|enhanced|siri/i.test(v.name) ? 4 : 0) + (/google|samantha|daniel|karen|aria|jenny|libby|sonia|rishi|moira/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
-  const accentVoices = acc => allVoices().filter(v => v.lang.replace('_', '-').toLowerCase() === acc.toLowerCase()).sort((a, b) => vq(b) - vq(a));
-  function pickVoice(vp) { const list = accentVoices(vp.accent); return (vp.name && allVoices().find(v => v.name === vp.name)) || list[0] || allVoices().sort((a, b) => vq(b) - vq(a))[0] || null; }
-
-  const frVoice = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter(x => /^fr/i.test(x.lang) && !NOVELTY.test(x.name)).sort((a, b) => (vq(b) + (/fr[-_]FR/i.test(b.lang) ? 3 : 0) + (/thomas|amélie|amelie|audrey|aurélie|marie|denise|henri|google/i.test(b.name) ? 2 : 0)) - (vq(a) + (/fr[-_]FR/i.test(a.lang) ? 3 : 0) + (/thomas|amélie|amelie|audrey|aurélie|marie|denise|henri|google/i.test(a.name) ? 2 : 0)))[0] || null;
-  let speaking = false, speakToken = 0, speakHash = '';
-  function speak(text) {
-    if (!('speechSynthesis' in window)) { toast('Audio is not supported on this browser.'); return; }
-    if (speaking) { speakToken = 0; stopClip(); if ('speechSynthesis' in window) speechSynthesis.cancel(); speaking = false; syncSpeak(); return; }
-    speakHash = location.hash;
-    const EN = x => x.replace(/[✓✗◯•]/g, ' ').replace(/…/g, '. ').replace(/</g, ' is less than ').replace(/>/g, ' is greater than ').replace(/·/g, ' times ').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/\bR(\d)/g, 'remainder $1').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus ').replace(/=/g, ' equals ').replace(/→/g, ', then ').replace(/\^(\w+)/g, ' to the power of $1 ').replace(/R(\d)/g, 'remainder $1').replace(/%/g, ' percent ').replace(/\//g, ' over ');
-    const vp = voicePrefs(), v = pickVoice(vp), fv = frVoice(), parts = [];
-    plainFr(text).split(/(⟦[^⟧]*⟧)/).forEach(seg => {
-      if (seg.charAt(0) === '⟦') { const f = seg.slice(1, -1).replace(/…+/g, ' ').replace(/_+/g, ' ').trim(); if (/[a-zà-ÿ0-9]/i.test(f)) parts.push({ t: f, fr: 1 }); return; }
-      (EN(seg).replace(/\(\?\)/g, ' ').replace(/ \? /g, ' what ').match(/.+?(?:[.!?]+(?=\s|$)|$)/g) || []).map(x => x.trim()).filter(x => /[a-z0-9]/i.test(x)).forEach(x => parts.push({ t: x }));
-    });
-    if (!parts.length) return;
-    speechSynthesis.cancel(); speaking = true; syncSpeak();
-    const token = speakToken = Date.now();
-    setTimeout(() => {                                   // small gap after cancel(): avoids clipped / garbled starts
-      if (token !== speakToken) return;
-      parts.forEach((txt, k) => {
-        const u = new SpeechSynthesisUtterance(txt.t);
-        if (txt.fr) { u.lang = fv ? fv.lang : 'fr-FR'; if (fv) u.voice = fv; u.rate = (RATES[vp.rate] || 1) * 0.9; } else { u.lang = v ? v.lang : vp.accent; if (v) u.voice = v; u.rate = RATES[vp.rate] || 1; }
-        u.pitch = 1; u.volume = 1;
-        if (k === parts.length - 1) u.onend = () => { if (token === speakToken) { speaking = false; syncSpeak(); } };
-        u.onerror = () => { if (token === speakToken) { speaking = false; syncSpeak(); } };
-        speechSynthesis.speak(u);
-      });
-    }, 120);
-  }
-  /* recorded natural-voice clips (audio/…mp3, listed in audio/index.js); the device voice is the fallback */
-  const CLIPS = window.APA_AUDIO || {}; let clip = null;
-  function stopClip() { if (clip) { try { clip.pause(); } catch (e) { } clip = null; } }
-  function playClip(key, fallback) {
-    if (speaking) { stopClip(); if ('speechSynthesis' in window) speechSynthesis.cancel(); speaking = false; speakToken = 0; syncSpeak(); return; }
-    const vp = voicePrefs(); if (!CLIPS[key] || vp.mode === 'device') return fallback();
-    const a = new Audio('audio/' + key + '.mp3'); clip = a; speakHash = location.hash; speaking = true; syncSpeak();
+  /* ── audio: recorded natural-voice clips only (audio/….mp3, listed in audio/index.js). No device / synthetic browser voice is used. ── */
+  const voicePrefs = () => Object.assign({ rate: 'normal' }, (me() || {}).voice || {});
+  const CLIPS = window.APA_AUDIO || {}; let clip = null, speaking = false, speakHash = '';
+  const frKey = t => { t = String(t).replace(/…+/g, ' ').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return 'fr/' + h.toString(36) + t.length.toString(36); };
+  function stopClip() { if (clip) { try { clip.pause(); } catch (e) { } clip = null; } speaking = false; }
+  function playClip(key, restart) {
+    if (speaking) { stopClip(); syncSpeak(); if (!restart) return; }
+    if (!CLIPS[key]) { toast('This recording is not ready yet.'); return; }
+    const vp = voicePrefs(), a = new Audio('audio/' + key + '.mp3'); clip = a; speakHash = location.hash; speaking = true; syncSpeak();
     a.preservesPitch = true; a.playbackRate = ({ slow: 0.85, normal: 1, fast: 1.2 })[vp.rate] || 1;
     const done = () => { if (clip === a) { clip = null; speaking = false; syncSpeak(); } };
     a.onended = done; a.onerror = () => { if (clip === a) { done(); toast('Could not load the recording. Check your connection.'); } };
     const pr = a.play(); if (pr && pr.catch) pr.catch(() => { if (clip === a) done(); });
   }
   function syncSpeak() { const t2 = $('[data-act="vtest"]'); if (t2) t2.innerHTML = speaking ? '⏹ Stop' : '▶ Test the voice'; const b = $('[data-act="listen"]'); if (b) { b.classList.toggle('on', speaking); b.innerHTML = speaking ? '⏹ Stop' : b.dataset.sol != null ? '🔊 Listen to the solution' : '🔊 Listen to the lesson'; } }
-  if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => { if (location.hash.indexOf('#/settings') === 0) render(true); }; }
   function toast(msg) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
 
   /* ── state for running practice / exam ── */
@@ -329,19 +293,12 @@
   }
 
   function vSettings() {
-    const p = me(), vp = voicePrefs(), has = 'speechSynthesis' in window, list = accentVoices(vp.accent), cur = pickVoice(vp);
+    const p = me(), vp = voicePrefs();
     const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<label><input type="radio" name="${key}" value="${v}" data-vset="${key}" ${vp[key] === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
-    return header() + `<main class="read">${crumb([['Subjects', '#/subjects'], ['Voice settings']])}<h1>🎚 Voice settings</h1><p class="lead">Choose how your lessons sound, ${esc(p.name.split(' ')[0])}. Your choice is saved to your account.</p>
-      <div class="card vset"><fieldset><legend>Voice type</legend>${seg('mode', [['natural', '🎙 Natural voice'], ['device', '📱 Device voice']])}</fieldset>
-        <fieldset><legend>Speed</legend>${seg('rate', [['slow', '🐢 Slower'], ['normal', 'Natural'], ['fast', '🐇 Faster']])}</fieldset>
+    return header() + `<main class="read">${crumb([['Subjects', '#/subjects'], ['Voice settings']])}<h1>🎚 Voice settings</h1><p class="lead">Choose how fast your lessons are read, ${esc(p.name.split(' ')[0])}. Your choice is saved to your account.</p>
+      <div class="card vset"><fieldset><legend>Speed</legend>${seg('rate', [['slow', '🐢 Slower'], ['normal', 'Natural'], ['fast', '🐇 Faster']])}</fieldset>
         <button class="btn big full" data-act="vtest">▶ Test the voice</button>
-        <p class="note">${vp.mode === 'device' ? 'The device voice is made by your phone, tablet or computer.' : 'The natural voice is a recording of each lesson. Where a recording is not ready yet, your device voice reads instead.'}</p></div>
-      ${has ? `<div class="card vset" style="margin-top:12px"><h3 style="margin-top:0">Device voice options</h3>
-        <fieldset><legend>Accent</legend><div class="seg wrap">${ACCENTS.map(([v, l]) => `<label><input type="radio" name="accent" value="${v}" data-vset="accent" ${vp.accent === v ? 'checked' : ''}><span>${l}${accentVoices(v).length ? '' : ' <small>(not on this device)</small>'}</span></label>`).join('')}</div></fieldset>
-        <label>Voice<select data-vset="name"><option value="">Best available${cur ? ' — ' + esc(cur.name) : ''}</option>${list.map(v => `<option value="${esc(v.name)}" ${vp.name === v.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
-          <small>${list.length ? list.length + ' voice' + (list.length > 1 ? 's' : '') + ' with this accent on this device.' : 'This device has no voice with this accent, so the closest English voice is used.'}</small></label>
-        <p class="note">These two choices are used by the device voice, and for French words you tap. The list can be different on each device.</p></div>`
-      : ''}</main>`;
+        <p class="note">Lessons, solutions and French words are read by a recorded natural voice.</p></div></main>`;
   }
 
   function qBody(q, ans, locked) {
@@ -510,25 +467,26 @@
     const pub = pubRoutes.includes(route), d = document.documentElement;
     d.lang = pub ? mem.lang : 'en'; d.dir = pub && mem.lang === 'ar' ? 'rtl' : 'ltr';
     d.dataset.theme = mem.theme; d.dataset.kid = p && !pub ? p.gender : ''; d.dataset.age = p && !pub ? (p.grade === 4 ? 'young' : 'older') : '';
-    if (speaking && location.hash !== speakHash) { speakToken = 0; stopClip(); if ('speechSynthesis' in window) speechSynthesis.cancel(); speaking = false; }
+    if (speaking && location.hash !== speakHash) stopClip();
     if (route !== 'auth') authErr = ''; if (route !== 'admin') { adm.msg = ''; adm.err = ''; }
     const V = { '': vHome, grades: vGrades, auth: () => vAuth(h[1], h[2]), subjects: vSubjects, math: () => { p.subj = 'math'; return vSubject(); }, subject: () => { if (h[1] && DATA[p.grade].subjects[h[1]] && p.subj !== h[1]) { p.subj = h[1]; if (run && run.mode === 'exam') run = null; save(); } return vSubject(); }, lessons: vLessons, lesson: () => vLesson(h[1]), solved: () => vSolved(h[1]), practice: vPractice, exam: vExam, report: () => vReport(h[1]), reports: vReports, settings: vSettings, admin: () => h[1] === 'report' && adm.users ? vReport(h[3], adm.users.find(u => u.username === h[2]) || {}) : vAdmin() };
     const y = window.scrollY; app.innerHTML = (V[route] || vHome)(); if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
+    app.querySelectorAll('b.fr').forEach(el => { if (!CLIPS[frKey(el.textContent)]) el.classList.add('mute'); });
     const first = $('.qcard input:not([disabled])'); if (first && !keepScroll && window.innerWidth > 700) first.focus();
   }
 
   /* ── events ── */
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-act]'); if (!b) { const f = e.target.closest('b.fr'); if (f && 'speechSynthesis' in window) { if (speaking) { speakToken = 0; stopClip(); if ('speechSynthesis' in window) speechSynthesis.cancel(); speaking = false; syncSpeak(); } speak(f.outerHTML); } return; } const a = b.dataset.act, p = me();
+    const b = e.target.closest('[data-act]'); if (!b) { const f = e.target.closest('b.fr'); if (f && CLIPS[frKey(f.textContent)]) playClip(frKey(f.textContent), true); return; } const a = b.dataset.act, p = me();
     if (a === 'theme') { mem.theme = mem.theme === 'dark' ? 'light' : 'dark'; save(); render(true); }
     else if (a === 'lang') { mem.lang = mem.lang === 'ar' ? 'en' : 'ar'; save(); render(true); }
     else if (a === 'out') { if (confirm('Sign out?')) { mem.current = null; run = null; save(); location.hash = '#/'; } }
     else if (a === 'switch') { p.grade = p.grade === 4 ? 6 : 4; run = null; save(); pushSoon(true); render(); }
-    else if (a === 'listen' && b.dataset.sol != null) { const q = course().exam[+b.dataset.sol], s = q.sol; const txt = ['Question ' + (+b.dataset.sol + 1), q.q || qPlain(q), s.ask].concat(s.steps, ['The answer is ' + (q.t === 'mcq' ? q.opts[q.a] : plain(correctHTML(q)))]).map(x => plainFr(x).replace(/[.:]\s*$/, '')).join('. ') + '.'; playClip('g' + p.grade + '/' + subjId() + '/S-' + (+b.dataset.sol), () => speak(txt)); }
-    else if (a === 'listen') { const l = course().lessons.find(x => x.id === b.dataset.id); const txt = [l.title, l.intro].concat(l.blocks.map(x => x.v ? (x.v.kind === 'pics' ? x.v.items.filter(it => it.fr || it.w).map(it => (it.fr ? `<b class="fr">${it.fr}</b>` : it.w) + ', ' + (it.en || '')).join('. ') : x.v.kind === 'text' && x.v.lang === 'en' ? x.v.title + '. ' + x.v.paras.join(' ') : x.v.kind === 'text' ? [x.v.title].concat(x.v.html.split(/(?<=[.!?])\s+/)).map(y => `<b class="fr">${y}</b>`).join(' ') : '') : x.tip ? 'Remember: ' + x.tip : x.h + '. ' + x.p)).filter(Boolean).map(x => plainFr(x).replace(/[.:]\s*$/, '')).join('. ') + '.'; playClip('g' + p.grade + '/' + subjId() + '/L-' + l.id, () => speak(txt)); }
+    else if (a === 'listen' && b.dataset.sol != null) { playClip('g' + p.grade + '/' + subjId() + '/S-' + (+b.dataset.sol)); }
+    else if (a === 'listen') { playClip('g' + p.grade + '/' + subjId() + '/L-' + b.dataset.id); }
     else if (a === 'practice') startPractice(b.dataset.id), render();
     else if (a === 'print') window.print();
-    else if (a === 'vtest') playClip('sample', () => speak('Hello ' + p.name.split(' ')[0] + '! This is how your lessons will sound. 3 × 8 = 24.'));
+    else if (a === 'vtest') playClip('sample');
     else if (a === 'admlock') { adm.key = null; adm.users = null; adm.msg = adm.err = ''; render(); }
     else if (a === 'admrefresh') { adm.msg = adm.err = ''; adm.busy = true; admLoad(); }
     else if (a === 'admdelete') { const u = b.dataset.u; if (confirm(L('حذف الحساب @' + u + ' نهائياً مع كل تقدّمه؟ لا يمكن التراجع.', 'Permanently delete @' + u + ' and all of its progress? This cannot be undone.'))) api('admin.delete', { key: adm.key, username: u }).then(r => { adm.msg = r && r.ok ? L('تم حذف الحساب @', 'Deleted @') + u : ''; adm.err = r && r.ok ? '' : L('تعذّر الحذف.', 'Delete failed.'); adm.busy = true; admLoad(); }); }
@@ -546,8 +504,8 @@
   });
   document.addEventListener('change', e => {
     const k = e.target.dataset && e.target.dataset.vset, p = me(); if (!k || !p) return;
-    p.voice = Object.assign(voicePrefs(), { [k]: e.target.value }); if (k === 'accent') p.voice.name = '';
-    if (speaking) { speakToken = 0; stopClip(); if ('speechSynthesis' in window) speechSynthesis.cancel(); speaking = false; }
+    p.voice = Object.assign(voicePrefs(), { [k]: e.target.value }); 
+    stopClip();
     save(); pushSoon(); render(true);
   });
   document.addEventListener('input', e => { const f = e.target.dataset && e.target.dataset.f; if (f == null || !run) return; const arr = run.answers[run.i] || (run.answers[run.i] = []); arr[+f] = e.target.value; });
