@@ -51,7 +51,7 @@
       name: 'أكاديمية قمم عسير', tag: 'نصعد بالعلم… قمةً قمة', sub: 'منصة تعليمية للمنهج الأمريكي للمرحلة الابتدائية: شرح مبسّط بالصوت والصورة، تمارين فورية، واختبارات بتقارير واضحة.',
       start: 'ابدأ الآن', signin: 'تسجيل الدخول', how: 'كيف تعمل المنصة؟',
       s1: 'اختر صفّك', s1d: 'الصف الرابع أو السادس.', s2: 'تعلّم وتمرّن', s2d: 'دروس قصيرة مع شرح صوتي وتمارين تُصحَّح فوراً.', s3: 'اختبر نفسك', s3d: 'اختبار شامل ينتهي بتقرير ومفتاح إجابات.',
-      grades: 'الصفوف المتاحة', g4: 'الصف الرابع', g6: 'الصف السادس', math: 'الرياضيات', french: 'اللغة الفرنسية', english: 'اللغة الإنجليزية', lessons: 'دروس', questions: 'سؤال اختبار',
+      grades: 'الصفوف المتاحة', g4: 'الصف الرابع', g6: 'الصف السادس', math: 'الرياضيات', french: 'اللغة الفرنسية', english: 'اللغة الإنجليزية', science: 'العلوم', lessons: 'دروس', questions: 'سؤال اختبار',
       about: 'من نحن', aboutText: 'علي بن منصور، والدٌ لطفلين، شغوفٌ بالتقنية.', contact: 'للتواصل', chooseGrade: 'اختر الصف', chooseGradeSub: 'اختر صفّك الدراسي لنجهّز لك مقرراتك.',
       back: 'رجوع', signup: 'حساب جديد', haveAcc: 'لدي حساب', childName: 'اسم الطالب/ـة', username: 'اسم المستخدم', usernameHint: 'أحرف إنجليزية وأرقام، 3 خانات على الأقل', email: 'بريد وليّ الأمر', iam: 'أنا', boy: 'ولد', girl: 'بنت', age: 'العمر', grade: 'الصف',
       create: 'أنشئ حسابي', enter: 'دخول', deviceNote: 'يُحفظ حسابك وتقدّمك في المنصة، فتدخل من أي جهاز باسم المستخدم والباسكود. يمكن تسجيل أكثر من طفل بالبريد نفسه بأسماء مستخدمين مختلفة.',
@@ -62,7 +62,7 @@
       name: 'Asir Peaks Academy', tag: 'Climbing to the top, one peak at a time', sub: 'A learning platform for the American elementary curriculum: simple lessons with audio and pictures, instant practice, and exams with clear reports.',
       start: 'Get started', signin: 'Sign in', how: 'How it works',
       s1: 'Choose your grade', s1d: 'Grade 4 or Grade 6.', s2: 'Learn & practice', s2d: 'Short lessons with audio and instantly checked exercises.', s3: 'Test yourself', s3d: 'A full exam that ends with a report and answer key.',
-      grades: 'Available grades', g4: 'Grade 4', g6: 'Grade 6', math: 'Mathematics', french: 'French', english: 'English', lessons: 'lessons', questions: 'exam questions',
+      grades: 'Available grades', g4: 'Grade 4', g6: 'Grade 6', math: 'Mathematics', french: 'French', english: 'English', science: 'Science', lessons: 'lessons', questions: 'exam questions',
       about: 'About us', aboutText: 'Ali bin Mansour — a father of two with a passion for technology.', contact: 'Contact', chooseGrade: 'Choose your grade', chooseGradeSub: 'Pick your grade and we will get your subjects ready.',
       back: 'Back', signup: 'New account', haveAcc: 'I have an account', childName: "Student's name", username: 'Username', usernameHint: 'English letters and numbers, at least 3', email: "Parent's email", iam: 'I am a', boy: 'Boy', girl: 'Girl', age: 'Age', grade: 'Grade',
       create: 'Create my account', enter: 'Sign in', deviceNote: 'Your account and progress are saved on the platform, so you can sign in from any device with your username and passcode. Several children can share one email with different usernames.',
@@ -176,14 +176,14 @@
         <div class="card step"><b>1</b><h3>${esc(t('s1'))}</h3><p>${esc(t('s1d'))}</p></div>
         <div class="card step"><b>2</b><h3>${esc(t('s2'))}</h3><p>${esc(t('s2d'))}</p></div>
         <div class="card step"><b>3</b><h3>${esc(t('s3'))}</h3><p>${esc(t('s3d'))}</p></div></div></section>
-      <section><h2>${esc(t('grades'))}</h2><div class="grid2">${[4, 6].map(g => `<a class="card grade" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${esc(t('english'))} · ${esc(t('french'))} · ${cnt(g).lessons.length} ${esc(t('lessons'))} · ${cnt(g).exam.length} ${esc(t('questions'))}</p></div></a>`).join('')}</div></section>
+      <section><h2>${esc(t('grades'))}</h2><div class="grid2">${[4, 6].map(g => `<a class="card grade" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${esc(t('english'))} · ${esc(t('french'))} · ${esc(t('science'))} · ${cnt(g).lessons.length} ${esc(t('lessons'))} · ${cnt(g).exam.length} ${esc(t('questions'))}</p></div></a>`).join('')}</div></section>
       <section class="about" id="about"><div class="card"><h2>${esc(t('about'))}</h2><p class="lead">${esc(t('aboutText'))}</p></div>
         <div class="card"><h2>${esc(t('contact'))}</h2><p><a class="mail" href="mailto:${CONTACT}" dir="ltr">✉️ ${CONTACT}</a></p></div></section>
       <footer>© ${new Date().getFullYear()} ${esc(t('rights'))} · <a href="#/admin">${esc(t('admin'))}</a></footer></main>`;
   }
   function vGrades() {
     return header(true) + `<main class="pub narrow"><a class="backlink" href="#/">‹ ${esc(t('back'))}</a><h1>${esc(t('chooseGrade'))}</h1><p class="lead">${esc(t('chooseGradeSub'))}</p>
-      <div class="grid2">${[4, 6].map(g => `<a class="card grade tall" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${esc(t('english'))} · ${esc(t('french'))}</p></div></a>`).join('')}</div></main>`;
+      <div class="grid2">${[4, 6].map(g => `<a class="card grade tall" href="#/auth/up/${g}"><span class="gnum">${g}</span><div><h3>${esc(t('g' + g))}</h3><p>${esc(t('math'))} · ${esc(t('english'))} · ${esc(t('french'))} · ${esc(t('science'))}</p></div></a>`).join('')}</div></main>`;
   }
   function vAuth(tab, g) {
     authTab = tab === 'in' ? 'in' : 'up'; g = g === '6' ? 6 : g === '4' ? 4 : 0;

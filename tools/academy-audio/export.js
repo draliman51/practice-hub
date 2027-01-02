@@ -3,12 +3,12 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..', 'academy');
 global.window = {};
-['data.js', 'data-en4.js', 'data-en6.js', 'data-fr.js'].forEach(f => require(path.join(ROOT, f)));
+['data.js', 'data-en4.js', 'data-en6.js', 'data-fr.js', 'data-sci.js'].forEach(f => require(path.join(ROOT, f)));
 const D = window.APA_DATA;
 // text clean-up (same rules the page used when it read aloud)
 const plainFr = h => String(h).replace(/<b class="fr">(.*?)<\/b>/g, '⟦$1⟧').replace(/<small>.*?<\/small>/g, ' ').replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<br\s*\/?>/g, '. ').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const plain = h => String(h).replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const EN = x => x.replace(/[✓✗◯•]/g, ' ').replace(/…/g, '. ').replace(/</g, ' is less than ').replace(/>/g, ' is greater than ').replace(/·/g, ' times ').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/\bR(\d)/g, 'remainder $1').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus ').replace(/=/g, ' equals ').replace(/→/g, ', then ').replace(/\^(\w+)/g, ' to the power of $1 ').replace(/R(\d)/g, 'remainder $1').replace(/%/g, ' percent ').replace(/\//g, ' over ');
+const EN = x => x.replace(/[✓✗◯•]/g, ' ').replace(/_{3,}/g, ' blank ').replace(/…/g, '. ').replace(/</g, ' is less than ').replace(/>/g, ' is greater than ').replace(/·/g, ' times ').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/\bR(\d)/g, 'remainder $1').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus ').replace(/=/g, ' equals ').replace(/→/g, ', then ').replace(/\^(\w+)/g, ' to the power of $1 ').replace(/R(\d)/g, 'remainder $1').replace(/%/g, ' percent ').replace(/\//g, ' over ');
 const segs = html => { const out = []; plainFr(html).split(/(⟦[^⟧]*⟧)/).forEach(seg => {
   if (seg.charAt(0) === '⟦') { const f = seg.slice(1, -1).replace(/…+/g, ' ').replace(/_+/g, ' ').trim(); if (/[a-zà-ÿ0-9]/i.test(f)) out.push({ t: f, fr: 1 }); return; }
   const t = (EN(seg).replace(/\(\?\)/g, ' ').replace(/ \? /g, ' what ').match(/.+?(?:[.!?]+(?=\s|$)|$)/g) || []).map(x => x.trim()).filter(x => /[a-z0-9]/i.test(x)).join(' ');
